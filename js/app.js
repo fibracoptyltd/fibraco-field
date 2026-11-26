@@ -392,7 +392,7 @@ function vProjects() {
         bioSetup(); } }, "Fingerprint")),
     h("p", { class: "note", style: "text-align:center;margin-top:10px" }, `App version ${verLabel()}`)];
 }
-const APPV = "1795685371";
+const APPV = "1795685747";
 function verLabel() { const n = +APPV; if (!n) return "test"; const d = new Date(n * 1000); return `${dmy(d)} ${String(d.getHours()).padStart(2, "0")}h${String(d.getMinutes()).padStart(2, "0")}`; }
 function changePin() {
   let oldPin = null, first = null;
@@ -452,6 +452,13 @@ async function locPing(why) {
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") locPing("Opened the app"); });
 setInterval(() => { if (document.visibilityState === "visible") locPing("Using the app"); }, 60e3);
+// Wanro 26 Nov: the web link opened Google Maps on his own position, not the man's. On Android a geo: link hands the
+// exact point straight to the Maps app with a pin and the man's name. Other phones and PCs get the plain web link.
+function mapsLink(lat, lng, label) {
+  const la = (+lat).toFixed(6), lo = (+lng).toFixed(6);
+  if (/Android/i.test(navigator.userAgent || "")) return `geo:${la},${lo}?q=${la},${lo}${label ? "(" + encodeURIComponent(label) + ")" : ""}`;
+  return `https://www.google.com/maps/search/?api=1&query=${la}%2C${lo}`;
+}
 function whereRows() {
   const people = PEOPLE.filter(p => !p.admin && !p.ext), att = Store.list("att|");
   const projShort = id => ((CFG.projects || []).find(p => p.id === id) || {}).short || "";
@@ -472,14 +479,14 @@ function vWhere() {
   const card = ({ p, f, proj }) => {
     if (!f) return sheet("", h("div", { style: "padding:10px 12px" }, h("b", {}, p.name), h("div", { class: "dw-s" }, "No location yet. It shows once he signs in or opens the app during working hours.")));
     const d = new Date(f.at), mins = (now - d) / 60e3, col = mins <= 60 ? "#1e7d32" : ymd(d) === ymd(now) ? "#9a6700" : "#6b7480";
-    const gm = `https://www.google.com/maps/search/?api=1&query=${f.lat},${f.lng}`;
+    const gm = mapsLink(f.lat, f.lng, p.name);
     return sheet("", h("div", { style: "padding:10px 12px" },
       h("div", { style: "display:flex;justify-content:space-between;gap:8px;align-items:baseline" }, h("b", { style: "font-size:16px" }, p.name), h("span", { class: "dw-s" }, proj)),
       h("div", { style: `font-size:13.5px;color:${col};font-weight:700;margin:2px 0` }, `Last seen ${when(d)}, ${ago(d)}`),
       h("div", { class: "dw-s" }, `${f.src}${f.acc ? `, accurate to about ${f.acc} m` : ""}  |  ${(+f.lat).toFixed(5)}, ${(+f.lng).toFixed(5)}`),
       h("div", { class: "where-map" },
         h("iframe", { src: `https://maps.google.com/maps?q=${f.lat},${f.lng}&z=16&output=embed`, loading: "lazy", title: `Map of ${p.name}`, tabindex: "-1", referrerpolicy: "no-referrer-when-downgrade" }),
-        h("a", { href: gm, target: "_blank", rel: "noopener", "aria-label": `Open ${p.name}'s location in Google Maps` }, h("span", {}, "Open in Google Maps")))));
+        h("a", { href: gm, target: gm.startsWith("http") ? "_blank" : null, rel: "noopener", "aria-label": `Open ${p.name}'s location in Google Maps` }, h("span", {}, "Open in Google Maps")))));
   };
   return [topbar("Where is everyone", "Each man's last known spot", true),
     h("p", { class: "form-sub" }, "Recorded when he signs in or out, or opens or uses the app, from 06h00 to 18h00, Monday to Saturday. This is his last known spot, not live tracking. Tap a map to open it in Google Maps."),
@@ -544,7 +551,7 @@ async function sendRegister(p, d, days) {
   const ov = h("div", { class: "overlay", role: "dialog", "aria-label": "Making the PDF" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1795685371"); await loadJs("./js/lib/jspdf.umd.min.js?v=1795685371"); await loadJs("./js/pdf.js?v=1795685371");
+    await loadJs("./js/lib/html2canvas.min.js?v=1795685747"); await loadJs("./js/lib/jspdf.umd.min.js?v=1795685747"); await loadJs("./js/pdf.js?v=1795685747");
     const { html, title } = attDoc(p, d, days); const file = await window.FibPdf.diaryPdf(html, title);
     const m = ov.querySelector(".modal"); m.innerHTML = "";
     m.append(h("h2", {}, "Register PDF ready"), h("p", {}, file.name),
@@ -567,7 +574,7 @@ function vAttendance() {
       h("div", { style: `width:7px;align-self:stretch;border-radius:4px;background:${col}` }),
       h("div", { style: "flex:1;min-width:0" }, h("div", { style: "font-weight:800" }, n),
         h("div", { style: "font-size:12.5px;color:#5b6470" }, a.in ? `In ${a.in}${a.out ? `  |  Out ${a.out}` : ymd(d) === ymd(new Date()) ? "  |  Still on site" : "  |  Did not sign out"}` : "Not signed in"),
-        a.gps ? h("a", { href: `https://maps.google.com/?q=${a.gps.lat},${a.gps.lng}`, target: "_blank", style: "font-size:12px" }, `Where he signed in (±${a.gps.acc} m)`) : null),
+        a.gps ? h("a", { href: mapsLink(a.gps.lat, a.gps.lng, n), target: mapsLink(a.gps.lat, a.gps.lng, n).startsWith("http") ? "_blank" : null, style: "font-size:12px" }, `Where he signed in (±${a.gps.acc} m)`) : null),
       a.sig ? h("img", { src: a.sig, alt: "Signature", style: "height:38px;max-width:110px;background:#fff" }) : null); };
   // the work week of the chosen day, Monday to Saturday, up to today
   const mon = new Date(d); mon.setHours(12, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
@@ -661,7 +668,7 @@ async function timeZone() {
   try {
     try { Store.kick(); await refreshDevices(true); } catch (e) {}
     await new Promise(r => setTimeout(r, 1800));
-    await loadJs("./js/lib/html2canvas.min.js?v=1795685371"); await loadJs("./js/lib/jspdf.umd.min.js?v=1795685371"); await loadJs("./js/pdf.js?v=1795685371");
+    await loadJs("./js/lib/html2canvas.min.js?v=1795685747"); await loadJs("./js/lib/jspdf.umd.min.js?v=1795685747"); await loadJs("./js/pdf.js?v=1795685747");
     const D = tzData(), stamp = `${dmy(new Date())} ${hhmm()}`, name = `FIBRACO - Time Zone (${stamp})`;
     const pdf = await window.FibPdf.diaryPdf(tzHtml(D), name);
     const json = new File([JSON.stringify(D, null, 1)], name.replace(/[\\/:*?"<>|]+/g, "-") + ".json", { type: "application/json" });
@@ -1765,7 +1772,7 @@ async function recordPdf() {
   const ov = h("div", { class: "overlay", role: "dialog", "aria-label": "Making the PDF" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1795685371"); await loadJs("./js/lib/jspdf.umd.min.js?v=1795685371"); await loadJs("./js/pdf.js?v=1795685371");
+    await loadJs("./js/lib/html2canvas.min.js?v=1795685747"); await loadJs("./js/lib/jspdf.umd.min.js?v=1795685747"); await loadJs("./js/pdf.js?v=1795685747");
     const f = S.form, src = [...app.children].filter(k => !k.matches(".bar, .fb-btn, .ro-bar, .psub, .err, .pnav, .addrow"));
     const box = document.createElement("div");
     for (const k of src) {
@@ -2016,7 +2023,7 @@ async function sendOrder(f) {
   const ov = h("div", { class: "overlay", role: "dialog", "aria-label": "Making the PDF" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1795685371"); await loadJs("./js/lib/jspdf.umd.min.js?v=1795685371"); await loadJs("./js/pdf.js?v=1795685371");
+    await loadJs("./js/lib/html2canvas.min.js?v=1795685747"); await loadJs("./js/lib/jspdf.umd.min.js?v=1795685747"); await loadJs("./js/pdf.js?v=1795685747");
     const { html, title } = orderDoc(f);
     const file = await window.FibPdf.diaryPdf(html, title);
     const m = ov.querySelector(".modal"); m.innerHTML = "";
@@ -2423,7 +2430,7 @@ function vDaysWorked() {
     `${rows.length} days, ${hrsTot} hours`, "", ...rows.map(r => `${wd(r.ds)} ${dd(r.ds)}  ${r.p.short}  in ${r.in || "-"}  out ${r.out || "-"}  ${r.hrs ? r.hrs + " h" : "-"}${r.note ? "  (" + r.note + ")" : ""}`)].join("\n");
   const share = async () => { const tx = text(); try { if (navigator.share) { await navigator.share({ title: `Days worked: ${F.who}`, text: tx }); return; } } catch (e) {}
     try { await navigator.clipboard.writeText(tx); toast("Copied. Paste it into WhatsApp or an email."); } catch (e) { showInfo("Days worked", tx); } };
-  const mapUrl = g => "https://www.google.com/maps/search/?api=1&query=" + g.lat + "," + g.lng;
+  const mapUrl = g => mapsLink(g.lat, g.lng);
   return [topbar("Days worked", "Every day on site, since the app started", true),
     h("p", { class: "form-sub" }, "Pick a man. Every day he was on site shows with the project, sign in and sign out, and his hours. Hours come from the signed diary where there is one, otherwise from the register (sign in to sign out, less 1 hour lunch)."),
     sheet("", h("table", {}, h("tbody", {},
@@ -2442,7 +2449,7 @@ function vDaysWorked() {
       h("thead", {}, h("tr", {}, ...["Date", "Project", "In", "Out", "Hours"].map(x => h("th", {}, x)))),
       h("tbody", {}, ...rows.map(r => h("tr", { class: r.note && !r.note.startsWith("Register") ? "dw-warn" : "" },
         h("td", {}, h("b", {}, dd(r.ds)), h("div", { class: "dw-s" }, wd(r.ds))),
-        h("td", {}, r.p.short, r.gps ? h("div", {}, h("a", { href: mapUrl(r.gps), target: "_blank", class: "dw-s" }, "Where")) : null),
+        h("td", {}, r.p.short, r.gps ? h("div", {}, h("a", { href: mapUrl(r.gps), target: mapUrl(r.gps).startsWith("http") ? "_blank" : null, class: "dw-s" }, "Where")) : null),
         h("td", {}, r.in || "-"), h("td", {}, r.out || "-"),
         h("td", {}, h("b", {}, r.hrs || "-"), r.from ? h("div", { class: "dw-s" }, r.from) : null, r.note ? h("div", { class: "dw-s", style: "color:#a50e0e" }, r.note) : null))))))) :
       h("p", { class: "note" }, F.who ? `No days on site found for ${F.who} in this period.` : "Choose a man.")];
@@ -3147,7 +3154,7 @@ async function bpsMailsFor(p, day) {
   await Promise.all(pre.phs.map(q => q && q.ph && !PHOTO_CACHE.has(q.ph) && !(q.url || "").startsWith("data:") ? Store.photo(q.ph).then(d => { if (d) PHOTO_CACHE.set(q.ph, d); }).catch(() => {}) : 0));
   const d = bpsBorrow(p, () => bpsDoc(p, day)), allDone = bpsBorrow(p, () => bpsAllDone());
   const files = await window.FibPdf.diaryPdf(d.html, d.title, { scale: 1.6, quality: 0.72, maxBytes: 5e6, header: d.header }), list = Array.isArray(files) ? files : [files];
-  const xl = pre.rows ? await loadJs("./js/piotr.js?v=1795685371").then(() => { const b = window.PiotrXlsx.build(pre.rows); return new File([b], `Bioseco_Wolf_Fibraco_status (${dmy(today())}).xlsx`, { type: b.type }); }).catch(() => null) : null;
+  const xl = pre.rows ? await loadJs("./js/piotr.js?v=1795685747").then(() => { const b = window.PiotrXlsx.build(pre.rows); return new File([b], `Bioseco_Wolf_Fibraco_status (${dmy(today())}).xlsx`, { type: b.type }); }).catch(() => null) : null;
   const dTxt = nice(new Date(day + "T12:00:00")), mails = [];
   for (let i = 0; i < list.length; i++) {
     const f = list[i], part = list.length > 1 ? ` (part ${i + 1} of ${list.length})` : "";
@@ -3756,7 +3763,7 @@ function liveExtra(pid) {
 }
 // Wanro 30 Oct: Piotr's table, filled in by itself. The office marks extra works. Download his Excel or email it to him.
 const piotrRows = () => { const o = {}; for (const [r, , w] of LiveUI.PIOTR) { const y = liveBoard(w, 0).y; o[r] = LiveUI.PCOLS.map(([k]) => y[k]); } return o; };
-async function piotrFile() { await loadJs("./js/piotr.js?v=1795685371"); const b = window.PiotrXlsx.build(piotrRows()); return new File([b], `Bioseco_Wolf_Fibraco_status (${dmy(today())}).xlsx`, { type: b.type }); }
+async function piotrFile() { await loadJs("./js/piotr.js?v=1795685747"); const b = window.PiotrXlsx.build(piotrRows()); return new File([b], `Bioseco_Wolf_Fibraco_status (${dmy(today())}).xlsx`, { type: b.type }); }
 function vPiotr() {
   const p = S.project, admin = isAdmin(S.user), box = h("div", { class: "lv" });
   const cell = (w, k, v) => { if (k !== "xw" || !admin) return null; const c = bpsOf(w);
@@ -3777,7 +3784,7 @@ function vPiotr() {
     admin && xw.length ? sheet("", h("div", { class: "band" }, "Extra works, a short note each (Bioseco see it)"), h("table", {}, h("tbody", {}, ...xw.map(([, lab, w]) => { const c = bpsOf(w);
       return h("tr", {}, h("td", { class: "lab" }, lab), h("td", {}, inp("text", c.xw.note, v => { c.xw.note = v; persistSoon(); shareSoon(1500); }, "e.g. module replaced on Bioseco's request"))); })))) : null,
     h("div", { class: "row", style: "gap:8px;flex-wrap:wrap" },
-      h("button", { type: "button", class: "btn-w", onclick: async () => { try { const f = await piotrFile(); await loadJs("./js/pdf.js?v=1795685371"); await window.FibPdf.shareFile(f, f.name); } catch (e) { showInfo("Could not make the Excel", `${e.message || e}.`); } } }, "Download the Excel"),
+      h("button", { type: "button", class: "btn-w", onclick: async () => { try { const f = await piotrFile(); await loadJs("./js/pdf.js?v=1795685747"); await window.FibPdf.shareFile(f, f.name); } catch (e) { showInfo("Could not make the Excel", `${e.message || e}.`); } } }, "Download the Excel"),
       admin ? h("button", { type: "button", class: "submit", onclick: send }, "Email it to Piotr now") : null)];
 }
 function vLive() {
@@ -4066,7 +4073,7 @@ async function warnPdf(c, kind) {
   const ov = h("div", { class: "overlay", role: "dialog" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1795685371"); await loadJs("./js/lib/jspdf.umd.min.js?v=1795685371"); await loadJs("./js/pdf.js?v=1795685371");
+    await loadJs("./js/lib/html2canvas.min.js?v=1795685747"); await loadJs("./js/lib/jspdf.umd.min.js?v=1795685747"); await loadJs("./js/pdf.js?v=1795685747");
     const esc = x => String(x == null ? "" : x).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
     const p = PEOPLE.find(x => x.name === c.who) || {}, pr = CFG.projects.find(x => x.id === c.pid) || {}, t = c.test || {}, [, catLab, , alc] = wCat(c.cat);
     const head = `<table style="width:100%;border-collapse:collapse;margin-bottom:12px"><tr><td rowspan="3" style="border:0.6pt solid #888;width:38%;text-align:center"><img src="${LOGO}" style="width:180px"></td><td style="border:0.6pt solid #888;font-size:8.5pt"><u>E-mail #</u></td><td style="border:0.6pt solid #888;font-size:8.5pt">info@fibraco.co.za &amp; wanro@fibraco.co.za</td></tr><tr><td style="border:0.6pt solid #888;font-size:8.5pt"><u>Reg #</u></td><td style="border:0.6pt solid #888;font-size:8.5pt">2021 / 770505 / 07</td></tr><tr><td style="border:0.6pt solid #888;font-size:8.5pt"><u>Address #</u></td><td style="border:0.6pt solid #888;font-size:8.5pt">Section 5A, SS Don Dias, Beach Indaba Building, 22 Dias Rd, Jeffreys Bay, South Africa, 6330</td></tr></table>`;
@@ -4101,7 +4108,7 @@ async function bpsReport(email, day = ymd(today())) {
   const ov = h("div", { class: "overlay", role: "dialog" }, h("div", { class: "modal" }, h("h2", {}, email ? "Approving and emailing" : "Making the report"), h("p", {}, "Fetching the photos and building the PDF. Keep the app open on this screen.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1795685371"); await loadJs("./js/lib/jspdf.umd.min.js?v=1795685371"); await loadJs("./js/pdf.js?v=1795685371");
+    await loadJs("./js/lib/html2canvas.min.js?v=1795685747"); await loadJs("./js/lib/jspdf.umd.min.js?v=1795685747"); await loadJs("./js/pdf.js?v=1795685747");
     const ws = ["SUBSTATION", ...bpsWtgs()], phs = ws.flatMap(w => Object.values(bpsOf(w).ph).flat());
     await Promise.all(phs.map(p => p.ph && !PHOTO_CACHE.has(p.ph) && !(p.url || "").startsWith("data:") ? Store.photo(p.ph).then(d => { if (d) PHOTO_CACHE.set(p.ph, d); }).catch(() => {}) : 0));
     const d = bpsDoc(S.project, day);
@@ -5128,7 +5135,7 @@ async function sendDiary(k, project, date) {
   const ov = h("div", { class: "overlay", role: "dialog", "aria-label": "Making the PDF" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment. The share menu opens by itself.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1795685371"); await loadJs("./js/lib/jspdf.umd.min.js?v=1795685371"); await loadJs("./js/pdf.js?v=1795685371");
+    await loadJs("./js/lib/html2canvas.min.js?v=1795685747"); await loadJs("./js/lib/jspdf.umd.min.js?v=1795685747"); await loadJs("./js/pdf.js?v=1795685747");
     await fetchDayPhotos(k);
     const { html, title } = diaryDoc(k, project, date);
     const file = await window.FibPdf.diaryPdf(html, title);
@@ -5243,7 +5250,7 @@ async function processMailQ1() {
   let wl = null;
   try {
     wl = await wakeOn();
-    await loadJs("./js/lib/html2canvas.min.js?v=1795685371"); await loadJs("./js/lib/jspdf.umd.min.js?v=1795685371"); await loadJs("./js/pdf.js?v=1795685371");
+    await loadJs("./js/lib/html2canvas.min.js?v=1795685747"); await loadJs("./js/lib/jspdf.umd.min.js?v=1795685747"); await loadJs("./js/pdf.js?v=1795685747");
     for (const j of go) {
       const p = CFG.projects.find(x => x.id === j.pid); if (!p) { j.done = true; continue; }
       if (!j.flash && !j.bpsOnly) { const m0 = Store.get(`mail|${j.pid}|${j.ds}`); if (m0 && m0.jobAt && m0.jobAt >= j.at) { j.done = true; continue; } } // another phone already sent it
@@ -6602,7 +6609,7 @@ async function tsSendPdf(r) {
   const ov = h("div", { class: "overlay", role: "dialog", "aria-label": "Making the PDF" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1795685371"); await loadJs("./js/lib/jspdf.umd.min.js?v=1795685371"); await loadJs("./js/pdf.js?v=1795685371");
+    await loadJs("./js/lib/html2canvas.min.js?v=1795685747"); await loadJs("./js/lib/jspdf.umd.min.js?v=1795685747"); await loadJs("./js/pdf.js?v=1795685747");
     const { html, title } = tsPdfHtml(r); const file = await window.FibPdf.diaryPdf(html, title);
     const m = ov.querySelector(".modal"); m.innerHTML = "";
     m.append(h("h2", {}, "Report ready"), h("p", {}, file.name), h("div", { class: "row" }, h("button", { class: "btn-g", type: "button", onclick: () => ov.remove() }, "Close"),
