@@ -396,7 +396,7 @@ function vProjects() {
         bioSetup(); } }, "Fingerprint")),
     h("p", { class: "note", style: "text-align:center;margin-top:10px" }, `App version ${verLabel()}`)];
 }
-const APPV = "1796962249";
+const APPV = "1796964830";
 function verLabel() { const n = +APPV; if (!n) return "test"; const d = new Date(n * 1000); return `${dmy(d)} ${String(d.getHours()).padStart(2, "0")}h${String(d.getMinutes()).padStart(2, "0")}`; }
 function changePin() {
   let oldPin = null, first = null;
@@ -555,7 +555,7 @@ async function sendRegister(p, d, days) {
   const ov = h("div", { class: "overlay", role: "dialog", "aria-label": "Making the PDF" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1796962249"); await loadJs("./js/lib/jspdf.umd.min.js?v=1796962249"); await loadJs("./js/pdf.js?v=1796962249");
+    await loadJs("./js/lib/html2canvas.min.js?v=1796964830"); await loadJs("./js/lib/jspdf.umd.min.js?v=1796964830"); await loadJs("./js/pdf.js?v=1796964830");
     const { html, title } = attDoc(p, d, days); const file = await window.FibPdf.diaryPdf(html, title);
     const m = ov.querySelector(".modal"); m.innerHTML = "";
     m.append(h("h2", {}, "Register PDF ready"), h("p", {}, file.name),
@@ -672,7 +672,7 @@ async function timeZone() {
   try {
     try { Store.kick(); await refreshDevices(true); } catch (e) {}
     await new Promise(r => setTimeout(r, 1800));
-    await loadJs("./js/lib/html2canvas.min.js?v=1796962249"); await loadJs("./js/lib/jspdf.umd.min.js?v=1796962249"); await loadJs("./js/pdf.js?v=1796962249");
+    await loadJs("./js/lib/html2canvas.min.js?v=1796964830"); await loadJs("./js/lib/jspdf.umd.min.js?v=1796964830"); await loadJs("./js/pdf.js?v=1796964830");
     const D = tzData(), stamp = `${dmy(new Date())} ${hhmm()}`, name = `FIBRACO - Time Zone (${stamp})`;
     const pdf = await window.FibPdf.diaryPdf(tzHtml(D), name);
     const json = new File([JSON.stringify(D, null, 1)], name.replace(/[\\/:*?"<>|]+/g, "-") + ".json", { type: "application/json" });
@@ -957,11 +957,13 @@ function projStatus(p) {
     if (p.start && p.start > ymd(today())) { const d = new Date(p.start + "T12:00:00"); return [`Starts ${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`, "#0069aa"]; }
     ensureDay(); const k = dayKey(), alloc = S.alloc[k] || [];
     if (isMgr(S.user)) {
-      const men = [...new Set(alloc.map(a => a.who))], inn = men.filter(n => ["submitted", "approved"].includes(((S.sections[k] || {})[n] || {}).status)).length;
+      const men = crewOf(alloc, p, k), inn = men.filter(n => ["submitted", "approved"].includes(((S.sections[k] || {})[n] || {}).status)).length;
+      if (docDiary(p)) return [`Each man types his own work | ${inn} of ${men.length} diaries in${S.final[k] ? " | signed" : ""}`, S.final[k] ? "#1e8e3e" : men.length && inn === men.length ? "#0069aa" : "#f29900"];
       if (!alloc.length) return ["No work given out today", "#8a8f98"];
       return [`${alloc.length} tasks for ${men.length} men | ${inn} of ${men.length} diaries in${S.final[k] ? " | signed" : ""}`, S.final[k] ? "#1e8e3e" : inn === men.length ? "#0069aa" : "#f29900"];
     }
     const t = myTasks(S.user), st = (((S.sections[k] || {})[S.user]) || {}).status || "draft";
+    if (!t.length && docDiary(p)) return [["submitted", "approved"].includes(st) ? "My diary section is in" : "Type what you did today in your diary", ["submitted", "approved"].includes(st) ? "#1e8e3e" : "#f29900"];
     if (!t.length) return ["Nothing given to you today", "#8a8f98"];
     const stl = { draft: "diary not submitted", submitted: "diary submitted", returned: "diary SENT BACK", approved: "diary approved" }[st];
     return [`${t.length} task${t.length === 1 ? "" : "s"} today | ${stl}`, { draft: "#f29900", submitted: "#0069aa", returned: "#c8102e", approved: "#1e8e3e" }[st]];
@@ -1151,11 +1153,11 @@ function vMenuTiles() {
   const red = (t, sub, fn) => h("button", { class: "mbtn tred", type: "button", onclick: fn }, t, h("small", {}, sub));
   let work, grid;
   if (mgr) {
-    const men = [...new Set(alloc.map(a => a.who))], inn = men.filter(n => ["submitted", "approved"].includes(((S.sections[k] || {})[n] || {}).status)).length;
+    const men = crewOf(alloc, p, k), inn = men.filter(n => ["submitted", "approved"].includes(((S.sections[k] || {})[n] || {}).status)).length;
     const waiting = men.filter(n => ((S.sections[k] || {})[n] || {}).status === "submitted").length;
     const ppl = attPeople(p), notIn = ymd(d) === ymd(today()) ? ppl.filter(x => !(attGet(p, d, x) || {}).in).length : 0;
-    work = h("div", { class: "twork" }, h("span", { class: "tn" }, `${inn}/${men.length}`), h("span", { class: "tpt" }, h("b", {}, "TODAY'S WORK"), h("small", {}, alloc.length ? `${alloc.length} tasks for ${men.length} men | ${inn} diaries in${S.final[k] ? " | signed " + S.final[k] : ""}` : "No work given out yet")),
-      isSM(S.user) && !S.final[k] ? h("button", { type: "button", class: "tst blue", onclick: () => go("allocate") }, alloc.length ? "CHANGE" : "GIVE OUT") : null);
+    work = h("div", { class: "twork" }, h("span", { class: "tn" }, `${inn}/${men.length}`), h("span", { class: "tpt" }, h("b", {}, "TODAY'S WORK"), h("small", {}, docDiary(p) ? `Each man types his own work | ${inn} diaries in${S.final[k] ? " | signed " + S.final[k] : ""}` : alloc.length ? `${alloc.length} tasks for ${men.length} men | ${inn} diaries in${S.final[k] ? " | signed " + S.final[k] : ""}` : "No work given out yet")),
+      isSM(S.user) && !S.final[k] && !docDiary(p) ? h("button", { type: "button", class: "tst blue", onclick: () => go("allocate") }, alloc.length ? "CHANGE" : "GIVE OUT") : null);
     // Wanro 28 Oct: tiles grouped in coloured blocks. Check sheets on top, then health and safety with the daily diaries, then quality control, then the rest of the project
     const myChk = APPT(p) ? tile("eye", "My\nchecks", () => go("mychecks"), { badge: checksOpen(p, S.user, ymd(d)) || "", cls: checksOpen(p, S.user, ymd(d)) ? "must" : myChecks(p, S.user, ymd(d)).some(x => x.st === "later") ? "" : "ok" }) : tile("eye", "Inspec-\ntions", () => go("inspections"));
     grid = tBlocks("g4", [
@@ -1179,7 +1181,7 @@ function vMenuTiles() {
     const t = myTasks(S.user), sec = sectionOf(S.user);
     const stc = { draft: ["NOT SUBMITTED", "grey"], submitted: ["SUBMITTED", "blue"], returned: ["SENT BACK", "red"], approved: ["APPROVED", "green"] }[sec.status || "draft"];
     work = h("button", { type: "button", class: "twork", onclick: () => go("mysection") }, h("span", { class: "tn" }, String(t.length)),
-      h("span", { class: "tpt" }, h("b", {}, "MY WORK TODAY"), h("small", {}, t.length ? t.map(x => `${nice2(x.act)} ${x.target}`).join(" | ") : "Nothing given to you yet. Ask the site manager.")),
+      h("span", { class: "tpt" }, h("b", {}, "MY WORK TODAY"), h("small", {}, t.length ? t.map(x => `${nice2(x.act)} ${x.target}`).join(" | ") : docDiary(p) ? "Tap here and type what you did today. Name every document." : "Nothing given to you yet. Ask the site manager.")),
       h("span", { class: "tst " + stc[1] }, stc[0]));
     grid = tBlocks("", [
       ["chk", "Check sheets", [APPT(p) ? tile("eye", "My\nchecks", () => go("mychecks"), { badge: checksOpen(p, S.user, ymd(d)) || "", cls: checksOpen(p, S.user, ymd(d)) ? "must" : myChecks(p, S.user, ymd(d)).some(x => x.st === "later") ? "" : "ok" }) : tile("eye", "Daily\ninspections", () => go("inspections"))]],
@@ -1349,13 +1351,13 @@ function vDiary() {
         EQUIPMENT.map(p => h("tr", {}, h("td", { style: "padding:8px;text-align:center" }, p), h("td", { style: "width:86px" }, sel(numOpts(6), f.equip[p], v => f.equip[p] = v, "0"))))))),
     (() => { const box = h("div", { class: "act-cards" });
       const draw = () => box.replaceChildren(...f.acts.map((r, i) => { const [areaTd, actTd, unitCell] = areaFor(r);
-        const loc = txt(r.loc, v => r.loc = v, "Where and what exactly, for example: WTG03, or collected 12 SFPs from CFS Bloemfontein"); loc.className = "act-loc";
+        const loc = txt(r.loc, v => r.loc = v, docDiary(S.project) ? DOC_HINT : "Where and what exactly, for example: WTG03, or collected 12 SFPs from CFS Bloemfontein"); loc.className = "act-loc";
         const grow = () => { loc.style.height = "auto"; loc.style.height = Math.max(64, loc.scrollHeight + 2) + "px"; }; loc.addEventListener("input", grow); setTimeout(grow);
         return sheet("", h("div", { class: "band activity-head" }, h("span", {}, `Work done, line ${i + 1}`), f.acts.length > 1 ? h("button", { type: "button", onclick: () => { f.acts.splice(i, 1); draw(); } }, "Remove") : h("span")),
           h("div", { class: "act-card" },
             h("label", {}, "Work area"), areaTd,
             h("label", {}, "Activity"), actTd,
-            h("label", {}, "Where, and what was done"), voiceField(loc, () => r.locV, x => r.locV = x),
+            h("label", {}, docDiary(S.project) ? "Which documents? Name every one" : "Where, and what was done"), voiceField(loc, () => r.locV, x => r.locV = x),
             h("div", { class: "act-qty" }, h("label", {}, "Quantity"), inp("number", r.qty, v => r.qty = v, "0"), unitCell)));
       }));
       draw();
@@ -1850,7 +1852,7 @@ async function recordPdf() {
   const ov = h("div", { class: "overlay", role: "dialog", "aria-label": "Making the PDF" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1796962249"); await loadJs("./js/lib/jspdf.umd.min.js?v=1796962249"); await loadJs("./js/pdf.js?v=1796962249");
+    await loadJs("./js/lib/html2canvas.min.js?v=1796964830"); await loadJs("./js/lib/jspdf.umd.min.js?v=1796964830"); await loadJs("./js/pdf.js?v=1796964830");
     const f = S.form, src = [...app.children].filter(k => !k.matches(".bar, .fb-btn, .ro-bar, .psub, .err, .pnav, .addrow"));
     const box = document.createElement("div");
     for (const k of src) {
@@ -2101,7 +2103,7 @@ async function sendOrder(f) {
   const ov = h("div", { class: "overlay", role: "dialog", "aria-label": "Making the PDF" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1796962249"); await loadJs("./js/lib/jspdf.umd.min.js?v=1796962249"); await loadJs("./js/pdf.js?v=1796962249");
+    await loadJs("./js/lib/html2canvas.min.js?v=1796964830"); await loadJs("./js/lib/jspdf.umd.min.js?v=1796964830"); await loadJs("./js/pdf.js?v=1796964830");
     const { html, title } = orderDoc(f);
     const file = await window.FibPdf.diaryPdf(html, title);
     const m = ov.querySelector(".modal"); m.innerHTML = "";
@@ -2350,6 +2352,16 @@ function idleMen(p, ds) {
   return Object.keys(p.team || {}).filter(n => ["worker", "sup"].includes(p.team[n]) && !list.some(t => t.who === n));
 }
 const allocOf = k => Store.get("alloc|" + k) || planFor(k);
+// Wanro 11 Dec: on a paperwork project (p.docDiary, e.g. the OYA close-out) nobody is given planned tasks. Each man types his own
+// work every day, naming every document. A man is in that day's diary when he signed the register or wrote his section.
+const crewOf = (alloc, p, k) => {
+  const men = (alloc || []).map(a => a.who);
+  if (p && p.docDiary && k) { const ds = k.split("|")[1], d = new Date(ds + "T12:00:00");
+    // the site manager types his own work in his part of the diary, so only the crew send sections
+    for (const n of attPeople(p)) if (p.team[n] !== "sm" && ((attGet(p, d, n) || {}).in || Store.get(`sec|${k}|${n}`))) men.push(n); }
+  return [...new Set(men.filter(Boolean))];
+};
+const docDiary = p => !!(p && p.docDiary);
 // ---------- Wanro 10 Nov: staff KPIs. The app is non negotiable and this is how each man is measured, every day since the start ----------
 // Every site day since each project started, three parts:
 //   Reporting (50%): signed in, signed out, signed the DSTI, his diary section with a photo (crew), approved every section and
@@ -3245,7 +3257,7 @@ async function bpsMailsFor(p, day) {
   await Promise.all(pre.phs.map(q => q && q.ph && !PHOTO_CACHE.has(q.ph) && !(q.url || "").startsWith("data:") ? Store.photo(q.ph).then(d => { if (d) PHOTO_CACHE.set(q.ph, d); }).catch(() => {}) : 0));
   const d = bpsBorrow(p, () => bpsDoc(p, day)), allDone = bpsBorrow(p, () => bpsAllDone());
   const files = await window.FibPdf.diaryPdf(d.html, d.title, { scale: 1.6, quality: 0.72, maxBytes: 5e6, header: d.header }), list = Array.isArray(files) ? files : [files];
-  const xl = pre.rows ? await loadJs("./js/piotr.js?v=1796962249").then(() => { const b = window.PiotrXlsx.build(pre.rows); return new File([b], `Bioseco_Wolf_Fibraco_status (${dmy(today())}).xlsx`, { type: b.type }); }).catch(() => null) : null;
+  const xl = pre.rows ? await loadJs("./js/piotr.js?v=1796964830").then(() => { const b = window.PiotrXlsx.build(pre.rows); return new File([b], `Bioseco_Wolf_Fibraco_status (${dmy(today())}).xlsx`, { type: b.type }); }).catch(() => null) : null;
   const dTxt = nice(new Date(day + "T12:00:00")), mails = [];
   for (let i = 0; i < list.length; i++) {
     const f = list[i], part = list.length > 1 ? ` (part ${i + 1} of ${list.length})` : "";
@@ -3854,7 +3866,7 @@ function liveExtra(pid) {
 }
 // Wanro 30 Oct: Piotr's table, filled in by itself. The office marks extra works. Download his Excel or email it to him.
 const piotrRows = () => { const o = {}; for (const [r, , w] of LiveUI.PIOTR) { const y = liveBoard(w, 0).y; o[r] = LiveUI.PCOLS.map(([k]) => y[k]); } return o; };
-async function piotrFile() { await loadJs("./js/piotr.js?v=1796962249"); const b = window.PiotrXlsx.build(piotrRows()); return new File([b], `Bioseco_Wolf_Fibraco_status (${dmy(today())}).xlsx`, { type: b.type }); }
+async function piotrFile() { await loadJs("./js/piotr.js?v=1796964830"); const b = window.PiotrXlsx.build(piotrRows()); return new File([b], `Bioseco_Wolf_Fibraco_status (${dmy(today())}).xlsx`, { type: b.type }); }
 function vPiotr() {
   const p = S.project, admin = isAdmin(S.user), box = h("div", { class: "lv" });
   const cell = (w, k, v) => { if (k !== "xw" || !admin) return null; const c = bpsOf(w);
@@ -3875,7 +3887,7 @@ function vPiotr() {
     admin && xw.length ? sheet("", h("div", { class: "band" }, "Extra works, a short note each (Bioseco see it)"), h("table", {}, h("tbody", {}, ...xw.map(([, lab, w]) => { const c = bpsOf(w);
       return h("tr", {}, h("td", { class: "lab" }, lab), h("td", {}, inp("text", c.xw.note, v => { c.xw.note = v; persistSoon(); shareSoon(1500); }, "e.g. module replaced on Bioseco's request"))); })))) : null,
     h("div", { class: "row", style: "gap:8px;flex-wrap:wrap" },
-      h("button", { type: "button", class: "btn-w", onclick: async () => { try { const f = await piotrFile(); await loadJs("./js/pdf.js?v=1796962249"); await window.FibPdf.shareFile(f, f.name); } catch (e) { showInfo("Could not make the Excel", `${e.message || e}.`); } } }, "Download the Excel"),
+      h("button", { type: "button", class: "btn-w", onclick: async () => { try { const f = await piotrFile(); await loadJs("./js/pdf.js?v=1796964830"); await window.FibPdf.shareFile(f, f.name); } catch (e) { showInfo("Could not make the Excel", `${e.message || e}.`); } } }, "Download the Excel"),
       admin ? h("button", { type: "button", class: "submit", onclick: send }, "Email it to Piotr now") : null)];
 }
 function vLive() {
@@ -4164,7 +4176,7 @@ async function warnPdf(c, kind) {
   const ov = h("div", { class: "overlay", role: "dialog" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1796962249"); await loadJs("./js/lib/jspdf.umd.min.js?v=1796962249"); await loadJs("./js/pdf.js?v=1796962249");
+    await loadJs("./js/lib/html2canvas.min.js?v=1796964830"); await loadJs("./js/lib/jspdf.umd.min.js?v=1796964830"); await loadJs("./js/pdf.js?v=1796964830");
     const esc = x => String(x == null ? "" : x).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
     const p = PEOPLE.find(x => x.name === c.who) || {}, pr = CFG.projects.find(x => x.id === c.pid) || {}, t = c.test || {}, [, catLab, , alc] = wCat(c.cat);
     const head = `<table style="width:100%;border-collapse:collapse;margin-bottom:12px"><tr><td rowspan="3" style="border:0.6pt solid #888;width:38%;text-align:center"><img src="${LOGO}" style="width:180px"></td><td style="border:0.6pt solid #888;font-size:8.5pt"><u>E-mail #</u></td><td style="border:0.6pt solid #888;font-size:8.5pt">info@fibraco.co.za &amp; wanro@fibraco.co.za</td></tr><tr><td style="border:0.6pt solid #888;font-size:8.5pt"><u>Reg #</u></td><td style="border:0.6pt solid #888;font-size:8.5pt">2021 / 770505 / 07</td></tr><tr><td style="border:0.6pt solid #888;font-size:8.5pt"><u>Address #</u></td><td style="border:0.6pt solid #888;font-size:8.5pt">Section 5A, SS Don Dias, Beach Indaba Building, 22 Dias Rd, Jeffreys Bay, South Africa, 6330</td></tr></table>`;
@@ -4199,7 +4211,7 @@ async function bpsReport(email, day = ymd(today())) {
   const ov = h("div", { class: "overlay", role: "dialog" }, h("div", { class: "modal" }, h("h2", {}, email ? "Approving and emailing" : "Making the report"), h("p", {}, "Fetching the photos and building the PDF. Keep the app open on this screen.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1796962249"); await loadJs("./js/lib/jspdf.umd.min.js?v=1796962249"); await loadJs("./js/pdf.js?v=1796962249");
+    await loadJs("./js/lib/html2canvas.min.js?v=1796964830"); await loadJs("./js/lib/jspdf.umd.min.js?v=1796964830"); await loadJs("./js/pdf.js?v=1796964830");
     const ws = ["SUBSTATION", ...bpsWtgs()], phs = ws.flatMap(w => Object.values(bpsOf(w).ph).flat());
     await Promise.all(phs.map(p => p.ph && !PHOTO_CACHE.has(p.ph) && !(p.url || "").startsWith("data:") ? Store.photo(p.ph).then(d => { if (d) PHOTO_CACHE.set(p.ph, d); }).catch(() => {}) : 0));
     const d = bpsDoc(S.project, day);
@@ -4411,12 +4423,12 @@ function todayCard() {
   ensureDay(); seedLinks();
   const k = dayKey(), alloc = S.alloc[k];
   if (isMgr(S.user)) {
-    const people = [...new Set(alloc.map(a => a.who))];
+    const people = crewOf(alloc, S.project, k);
     const sub = people.filter(p => ["submitted", "approved"].includes((S.sections[k][p] || {}).status)).length;
     return sheet("", h("div", { class: "band" }, "TODAY'S WORK"),
-      h("div", { style: "padding:10px 12px;font-size:13.5px" }, alloc.length ? `${alloc.length} tasks given to ${people.length} people. ${sub} of ${people.length} have submitted their diary section.` : "No work allocated for this day yet."),
+      h("div", { style: "padding:10px 12px;font-size:13.5px" }, docDiary(S.project) ? `No planned tasks on this project. Each man types his own work and names every document. ${sub} of ${people.length} have submitted their diary section.` : alloc.length ? `${alloc.length} tasks given to ${people.length} people. ${sub} of ${people.length} have submitted their diary section.` : "No work allocated for this day yet."),
       S.final[k] ? h("div", { style: "padding:0 12px 10px;color:#1e8e3e;font-weight:800;font-size:13px" }, `Diary signed and final at ${S.final[k]}`) : null,
-      isSM(S.user) && !S.final[k] ? h("div", { style: "padding:0 12px 12px" },
+      isSM(S.user) && !S.final[k] && !docDiary(S.project) ? h("div", { style: "padding:0 12px 12px" },
         h("button", { class: "btn-w", type: "button", style: "width:100%;padding:12px;border-radius:6px;border:0;font-weight:800", onclick: () => go("allocate") }, alloc.length ? "Change today's work" : "Allocate today's work")) : null);
   }
   const tasks = myTasks(S.user), sec = sectionOf(S.user);
@@ -4555,6 +4567,9 @@ function growTxt(v, on, ph, min) {
   const grow = () => { t.style.height = "auto"; t.style.height = Math.max(min || 64, t.scrollHeight + 2) + "px"; };
   setTimeout(grow); return t;
 }
+// Wanro 11 Dec: on a paperwork project the men name each document, not only the file or folder it went into
+const DOC_HINT = "One document per line: its number or name, what you did with it (printed, filed, signed, countersigned, handed over) and the folder it went into";
+const docShort = s => (s || "").replace(/\s+/g, " ").trim().length < 20;
 function otherBox(sec, locked) {
   sec.other = sec.other || [];
   const acts = projActs(), box = h("div");
@@ -4573,13 +4588,15 @@ function otherBox(sec, locked) {
             : sel([...all.map(x => x[1]), OTHER_ACT], o.act, v => { if (v === OTHER_ACT) { o.typeOwn = true; o.act = ""; o.unit = "ea"; drawPick(); const t = pick.querySelector("textarea"); if (t) t.focus(); return; }
                 o.act = v; o.unit = (all.find(x => x[1] === v) || [""])[0]; }, "Choose, or Other to type your own")); };
         drawPick(); return pick; })(),
-      h("label", { class: "oth-lab" }, "Where, and what was done"), voiceField(growTxt(o.loc, v => o.loc = v, "e.g. Control room to battery 3, pulled and terminated 2 cables", 72), () => o.locV, x => o.locV = x),
+      docDiary(S.project) ? h("label", { class: "oth-lab" }, "Which documents? Name every one") : h("label", { class: "oth-lab" }, "Where, and what was done"),
+      voiceField(growTxt(o.loc, v => o.loc = v, docDiary(S.project) ? DOC_HINT : "e.g. Control room to battery 3, pulled and terminated 2 cables", docDiary(S.project) ? 110 : 72), () => o.locV, x => o.locV = x),
       h("label", { class: "oth-lab" }, "Who worked with you, or more detail (optional)"), growTxt(o.what, v => o.what = v, "", 52));
   };
-  const draw = () => box.replaceChildren(...sec.other.map(card), ...(sec.other.length ? [] : [h("div", { style: "padding:4px 12px 8px;font-size:13px;color:#5b6470" }, locked ? "None" : "Did work that is not in your list above? Write what and where. No number, the site manager puts that in.")]));
+  const dd = docDiary(S.project);
+  const draw = () => box.replaceChildren(...sec.other.map(card), ...(sec.other.length ? [] : [h("div", { style: "padding:4px 12px 8px;font-size:13px;color:#5b6470" }, locked ? "None" : dd ? "Add one line for each kind of work you did today. Name every document by its number and name and say which folder it went into, not only the folder. No number, the site manager puts that in." : "Did work that is not in your list above? Write what and where. No number, the site manager puts that in.")]));
   draw();
-  return sheet("", h("div", { class: "band" }, "Other work (not on my list)"), box,
-    locked ? null : h("button", { class: "addrow", type: "button", onclick: () => { sec.other.push({}); draw(); } }, "+ Add other work"));
+  return sheet("", h("div", { class: "band" }, dd ? "My work today" : "Other work (not on my list)"), box,
+    locked ? null : h("button", { class: "addrow", type: "button", onclick: () => { sec.other.push({}); draw(); } }, dd ? "+ Add a line of work" : "+ Add other work"));
 }
 // A man may open his own section again and fix it, the same day until the cut-off time, as long as the diary is not signed final.
 const editUntil = () => (S.project.editUntil || "23:00").replace(":", "h");
@@ -4658,12 +4675,12 @@ function vMySection() {
   const back = sec.status === "returned" ? h("div", { class: "err" }, `Sent back by the site manager: ${sec.back}`) : null;
   const ro = (v, c) => h("div", { style: "padding:8px;font-size:12.5px" + (c ? ";text-align:center" : "") }, v || "");
   return [topbar("My diary section", `${S.project.short}  |  ${dmy(S.date)}`, true),
-    h("p", { class: "form-sub" }, locked ? "Submitted. The site manager reviews it before the diary is signed." : "Fill in what you actually did against each task. Your section joins the project's daily diary."),
+    h("p", { class: "form-sub" }, locked ? "Submitted. The site manager reviews it before the diary is signed." : docDiary(S.project) && !tasks.length ? "Type everything you did today in your own words, one line for each kind of work. Your section joins the project's daily diary." : "Fill in what you actually did against each task. Your section joins the project's daily diary."),
     back, repairsBlock(S.user),
     planMoved ? h("div", { class: "err", style: "margin:0 0 10px" }, "Today's plan was changed by the office after you started. Your numbers were cleared so nothing lands on the wrong task. Type what you did again. Work that is not on your list goes under Other work.") : null,
     stdHeader({ project: S.project, date: S.date, user: S.user }, "Daily diary  |  my section"),
-    sheet("", h("div", { class: "band" }, "My tasks today"), tb),
-    schedBox,
+    docDiary(S.project) && !tasks.length ? null : sheet("", h("div", { class: "band" }, "My tasks today"), tb),
+    docDiary(S.project) && !tasks.length ? null : schedBox,
     otherBox(sec, locked),
     delayHint,
     rowsTable("", ["Delays (why you are behind)", "Hrs lost"], sec.delays, r => h("tr", {},
@@ -4691,7 +4708,8 @@ function vMySection() {
       submitBtn(() => { const e = [];
         if (ymd(S.date) > ymd(today())) e.push("That day is still to come. Fill in your section on the day you worked.");
         // Wanro 2 Nov: an empty section left the diary with no work on it
-        if (!tasks.length && !(sec.other || []).some(o => o.act)) e.push("You have no task from the site manager today. Add what you did under Other work, with + Add other work.");
+        if (!tasks.length && !(sec.other || []).some(o => o.act)) e.push(docDiary(S.project) ? "Add what you did today with + Add a line of work, and name every document." : "You have no task from the site manager today. Add what you did under Other work, with + Add other work.");
+        if (docDiary(S.project) && (sec.other || []).some(o => o.act && o.unit === "doc" && docShort(o.loc))) e.push("Name every document you worked on: its number or name, what you did with it and the folder. Not only the file or folder.");
         if (tasks.some((t, i) => (sec.rows[i] || {}).done === undefined || (sec.rows[i] || {}).done === "")) e.push("Fill in what you did for every task, even if it is 0."); if (tasks.some((t, i) => /SPLICE|DOME JOINT/.test(t.act) && +((sec.rows[i] || {}).done || 0) > 0 && !(sec.rows[i] || {}).eq)) e.push("Choose the splice machine you used."); if (behind() && !sec.delays.some(d => d.cause && d.hrs)) e.push("You are behind the target. Add the delay cause and the hours lost."); if ((sec.other || []).some(o => (o.act || o.loc || o.what) && (!o.act || !o.loc))) e.push("Other work: choose what you did and write where. Remove a line you do not need."); tasks.forEach((t, i) => { const r = sec.rows[i] || {}; if (r.done !== undefined && r.done !== "" && +r.done === 0 && !(r.note || "").trim()) e.push(`${nice2(t.act)} is 0. Write in its note why it was not done.`); });
         if (sec.delays.some(d => d.cause && !(+d.hrs > 0))) e.push("Every delay needs its hours lost.");
         if (sec.delays.some(d => d.cause === OTHER_FIB && !(d.other || "").trim())) e.push("Delay Other: type the reason.");
@@ -4707,7 +4725,7 @@ function vReview() {
   // Wanro 31 Oct: opened straight from the "Diary waiting for you" bar the day was never loaded, so the page did not open
   ensureDay();
   const k = dayKey(), alloc = S.alloc[k] || [], secs = S.sections[k] || {};
-  const people = [...new Set(alloc.map(a => a.who))];
+  const people = crewOf(alloc, S.project, k);
   const site0 = Store.get("site|" + k) || {}, blank = !people.length && !(site0.team || []).some(r => r && r.name) && !(site0.acts || []).some(r => r && r.act), early = !!(S.project.start && ymd(S.date) < S.project.start);
   const rows = alloc.map((t, i) => {
     const sec = secs[t.who] || {}; const idx = alloc.filter((a, j) => a.who === t.who && j < i).length;
@@ -4805,6 +4823,7 @@ function vReview() {
         if (!(s1 && s2)) return showInfo("Not yet", !s1 ? `First approve every crew section. Still waiting: ${pending.join(", ")}.` : "First fill in your part of the diary (button 2 above), then sign.");
         // Wanro 2 Nov: no diary is signed without the work that was done
         if (!((Store.get("site|" + k) || {}).acts || []).some(r => r && r.act)) return showInfo("No work on this diary", "The diary has no line of work. Open 2. My part of the diary and add what was done with + Add a line of work, then sign.");
+        if (docDiary(S.project) && ((Store.get("site|" + k) || {}).acts || []).some(r => r && r.act && r.unit === "doc" && docShort(r.loc))) return showInfo("Name the documents", "Every line about documents must name each document: its number or name, what was done with it and the folder. Open 2. My part of the diary and fix it, then sign.");
         const noQty = people.flatMap(pn => (((S.sections[k] || {})[pn] || {}).other || []).filter(o => o.act && (o.qty === undefined || o.qty === "")).map(o => `${pn}: ${nice2(o.act)}, ${o.loc || ""}`));
         if (noQty.length) return showInfo("Quantities missing", "Put the quantity on every Other work line before you sign (0 if two men wrote the same job, so it counts once): " + noQty.join("  |  "));
         const yd = new Date(today()); yd.setDate(yd.getDate() - 1); const old = ymd(S.date) !== ymd(today()) && ymd(S.date) !== ymd(yd);
@@ -5168,7 +5187,7 @@ async function fetchDayPhotos(k) { // photos come from the server only when need
 function diaryDoc(k, project, date) {
   const site = Store.get("site|" + k) || {}, fin = Store.get("final|" + k) || {};
   const alloc = S.alloc[k] || [], secs = S.sections[k] || {};
-  const people = [...new Set(alloc.map(a => a.who))];
+  const people = crewOf(alloc, project, k);
   const esc = x => String(x == null ? "" : x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const row = (a, b) => `<tr><th>${esc(a)}</th><td>${esc(b) || "-"}</td></tr>`;
   const w = site.w || {};
@@ -5242,7 +5261,7 @@ async function sendDiary(k, project, date) {
   const ov = h("div", { class: "overlay", role: "dialog", "aria-label": "Making the PDF" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment. The share menu opens by itself.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1796962249"); await loadJs("./js/lib/jspdf.umd.min.js?v=1796962249"); await loadJs("./js/pdf.js?v=1796962249");
+    await loadJs("./js/lib/html2canvas.min.js?v=1796964830"); await loadJs("./js/lib/jspdf.umd.min.js?v=1796964830"); await loadJs("./js/pdf.js?v=1796964830");
     await ensureWeather(k, project, date);
     await fetchDayPhotos(k);
     const { html, title } = diaryDoc(k, project, date);
@@ -5358,7 +5377,7 @@ async function processMailQ1() {
   let wl = null;
   try {
     wl = await wakeOn();
-    await loadJs("./js/lib/html2canvas.min.js?v=1796962249"); await loadJs("./js/lib/jspdf.umd.min.js?v=1796962249"); await loadJs("./js/pdf.js?v=1796962249");
+    await loadJs("./js/lib/html2canvas.min.js?v=1796964830"); await loadJs("./js/lib/jspdf.umd.min.js?v=1796964830"); await loadJs("./js/pdf.js?v=1796964830");
     for (const j of go) {
       const p = CFG.projects.find(x => x.id === j.pid); if (!p) { j.done = true; continue; }
       if (!j.flash && !j.bpsOnly) { const m0 = Store.get(`mail|${j.pid}|${j.ds}`); if (m0 && m0.jobAt && m0.jobAt >= j.at) { j.done = true; continue; } } // another phone already sent it
@@ -5679,14 +5698,14 @@ function openCombined(opts = {}) {
   const k = dayKey(), alloc = S.alloc[k] || [], secs = S.sections[k] || {};
   startForm("diary");
   const f = S.form;
-  const people = [...new Set(alloc.map(a => a.who))];
+  const people = crewOf(alloc, S.project, k);
   // Wanro 29 Oct: everyone who signed the register that day is on the team too (the site manager often has no task of his own)
   const onReg = attPeople(S.project).filter(n => (attGet(S.project, S.date, n) || {}).in && !people.includes(n));
   // Wanro 28 Oct: a normal site day is 9 hours
   f.team = [...people, ...onReg].map(p => ({ name: p, hrs: (regHours(S.project, S.date, p) || {}).hrs || (secs[p] || {}).hrs || "9" }));
-  f.acts = alloc.map((t, i) => { const idx = alloc.filter((a, j) => a.who === t.who && j < i).length; const r = ((secs[t.who] || {}).rows || [])[idx] || {}; return { area: S.project.area || "", act: t.act, unit: t.unit, loc: `${t.loc}${r.note ? ". " + r.note : ""} (${t.who.split(" ")[0]})`, qty: r.done || "" }; }).concat(people.flatMap(p => otherList(secs[p]).map(o => ({ area: S.project.area || "", act: o.act, unit: o.unit, loc: `${o.loc}${o.what ? ". " + o.what : ""}, not planned (${p.split(" ")[0]})`, qty: o.qty }))));
+  f.acts = alloc.map((t, i) => { const idx = alloc.filter((a, j) => a.who === t.who && j < i).length; const r = ((secs[t.who] || {}).rows || [])[idx] || {}; return { area: S.project.area || "", act: t.act, unit: t.unit, loc: `${t.loc}${r.note ? ". " + r.note : ""} (${t.who.split(" ")[0]})`, qty: r.done || "" }; }).concat(people.flatMap(p => otherList(secs[p]).map(o => ({ area: S.project.area || "", act: o.act, unit: o.unit, loc: `${o.loc}${o.what ? ". " + o.what : ""}${docDiary(S.project) ? "" : ", not planned"} (${p.split(" ")[0]})`, qty: o.qty }))));
   if (!f.acts.length) f.acts = sheetActs(ymd(S.date));
-  f.delays = alloc.map(t => t.who).filter((p, i, a) => a.indexOf(p) === i).flatMap(p => ((secs[p] || {}).delays || []).filter(d => d.cause).map(d => ({ c: `${d.cause}${d.what ? ". " + d.what : ""} (${p.split(" ")[0]})`, t: d.hrs, int: isInternal(d.cause) }))); if (!f.delays.length) f.delays = [{}];
+  f.delays = people.flatMap(p => ((secs[p] || {}).delays || []).filter(d => d.cause).map(d => ({ c: `${d.cause}${d.what ? ". " + d.what : ""} (${p.split(" ")[0]})`, t: d.hrs, int: isInternal(d.cause) }))); if (!f.delays.length) f.delays = [{}];
   const pt = projectTotals(); if (pt) { f.sched = pt.done === pt.plan ? "On" : pt.done > pt.plan ? "Ahead" : "Behind"; f.schedWhy = `Project ${pt.done}% done against ${pt.plan}% planned for today.` + (f.sched === "Behind" ? " See delays below." : ""); }
   f.combined = true;
   // Wanro 28 Oct: opening the diary again carries on where you stopped. Unsaved work on the phone comes first,
@@ -5709,7 +5728,7 @@ function openCombined(opts = {}) {
 }
 function vKpi() {
   const k = dayKey(), alloc = S.alloc[k], secs = S.sections[k];
-  const people = [...new Set(alloc.map(a => a.who))];
+  const people = crewOf(alloc, S.project, k);
   const rows = people.map(p => {
     const mine = alloc.map((t, i) => ({ t, i })).filter(x => x.t.who === p);
     let tgt = 0, done = 0;
@@ -5735,7 +5754,7 @@ function vKpi() {
 // ---------- client sign-off (next morning, on the client's own link, no app needed) ----------
 function vClient() {
   const k = dayKey(), alloc = S.alloc[k], secs = S.sections[k], signed = S.client[k];
-  const people = [...new Set(alloc.map(a => a.who))];
+  const people = crewOf(alloc, S.project, k);
   const work = alloc.map((t, i) => { const idx = alloc.filter((a, j) => a.who === t.who && j < i).length; const r = ((secs[t.who] || {}).rows || [])[idx] || {}; return { act: t.act, loc: t.loc.replace(/\s*\(.*\)$/, ""), unit: t.unit, qty: +r.done || 0 }; });
   const merged = []; work.forEach(w => { const m = merged.find(x => x.act === w.act && x.loc === w.loc); if (m) m.qty = Math.max(m.qty, w.qty); else merged.push({ ...w }); });
   const delays = people.flatMap(p => ((secs[p] || {}).delays || []).filter(d => d.cause && !isInternal(d.cause)));
@@ -6774,7 +6793,7 @@ async function tsSendPdf(r) {
   const ov = h("div", { class: "overlay", role: "dialog", "aria-label": "Making the PDF" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1796962249"); await loadJs("./js/lib/jspdf.umd.min.js?v=1796962249"); await loadJs("./js/pdf.js?v=1796962249");
+    await loadJs("./js/lib/html2canvas.min.js?v=1796964830"); await loadJs("./js/lib/jspdf.umd.min.js?v=1796964830"); await loadJs("./js/pdf.js?v=1796964830");
     const { html, title } = tsPdfHtml(r); const file = await window.FibPdf.diaryPdf(html, title);
     const m = ov.querySelector(".modal"); m.innerHTML = "";
     m.append(h("h2", {}, "Report ready"), h("p", {}, file.name), h("div", { class: "row" }, h("button", { class: "btn-g", type: "button", onclick: () => ov.remove() }, "Close"),
@@ -6941,7 +6960,7 @@ function dashProject(p, d) {
   try {
     const k = dayKey(); ensureDay(k);
     const alloc = S.alloc[k] || [], secs = S.sections[k] || {};
-    const people = [...new Set(alloc.map(a => a.who))];
+    const people = crewOf(alloc, p, k);
     const head = h("div", { style: "display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding:14px 14px 10px" },
       h("div", { style: "font-weight:900;font-size:17px;letter-spacing:.04em;color:#fff" }, p.short.toUpperCase()), h("div", { style: `font-size:12.5px;color:${CH.soft};font-weight:700` }, dayLab ? dayLab(d) : dmy(d)));
     const testing = dashTesting(p);
@@ -7014,7 +7033,7 @@ function vDash() {
   for (const p of PROJECTS) {
     const k = p.id + "|" + ymd(d); ensureDay(k);
     const secs = S.sections[k] || {};
-    [...new Set((S.alloc[k] || []).map(a => a.who))].forEach(n => { if (!["submitted", "approved"].includes((secs[n] || {}).status)) notIn.push(`${n} (${p.short})`); });
+    crewOf(S.alloc[k], p, k).forEach(n => { if (!["submitted", "approved"].includes((secs[n] || {}).status)) notIn.push(`${n} (${p.short})`); });
   }
   const waiting = DEVS ? DEVS.filter(x => x.status === "pending" && x.dev).length : null;
   const noImei = DEVS ? DEVS.filter(x => x.status === "active" && x.dev).filter(x => { const pr = PEOPLE.find(q => q.id === x.member_id) || {}; return !pr.admin && !(Store.get(`phreg|${x.member_id}|${x.dev}`) || {}).imei; }).length : null;
