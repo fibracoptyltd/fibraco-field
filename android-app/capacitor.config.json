@@ -1,0 +1,8 @@
+{
+  "appId": "za.co.fibraco.field",
+  "appName": "Fibraco Field",
+  "webDir": "www",
+  "appendUserAgent": "FibracoFieldApp",
+  "server": { "androidScheme": "https", "hostname": "localhost" },
+  "android": { "appendUserAgent": "FibracoFieldApp", "allowMixedContent": false, "captureInput": true }
+}

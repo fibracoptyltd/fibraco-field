@@ -4,6 +4,8 @@
 (function () {
   var isApp = /FibracoFieldApp/.test(navigator.userAgent || "");
   window.FIB_NATIVE = isApp;
+  window.FIB_SITE = "https://fibracoptyltd.github.io/fibraco-field/"; // only for the setup file and the voice engine
+  window.FIB_APP_BUILD = "dev";
   if (!isApp) return;
   var P = function () { return (window.Capacitor && window.Capacitor.Plugins) || {}; };
   var b64 = function (f) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(String(r.result).split(",")[1]); }; r.onerror = rej; r.readAsDataURL(f); }); };

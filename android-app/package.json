@@ -1,0 +1,13 @@
+{
+  "name": "fibraco-field-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Fibraco Field as its own Android app. The screens are packed inside the app, no browser.",
+  "dependencies": {
+    "@capacitor/android": "6.2.4",
+    "@capacitor/cli": "6.2.4",
+    "@capacitor/core": "6.2.4",
+    "@capacitor/filesystem": "6.0.4",
+    "@capacitor/share": "6.0.4"
+  }
+}
