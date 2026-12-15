@@ -368,7 +368,7 @@ async function installNow() {
   showInfo("Put Fibraco on your phone", "Tap the three dots at the top right of the screen. Tap Install app (or Add to Home screen). Then tap Install. If it is already on your phone, just open it from the Fibraco icon.");
 }
 function installCard() {
-  if (standalone()) return null;
+  if (standalone() || window.FIB_NATIVE) return null;
   return h("div", { style: "margin:0 0 14px" },
     h("button", { class: "submit", type: "button", style: "font-size:17px;padding:16px", onclick: installNow }, "Put Fibraco on my phone"),
     h("p", { class: "note", style: "margin-top:6px;text-align:center" }, "One tap. After that, open Fibraco from its icon like WhatsApp."));
@@ -396,7 +396,7 @@ function vProjects() {
         bioSetup(); } }, "Fingerprint")),
     h("p", { class: "note", style: "text-align:center;margin-top:10px" }, `App version ${verLabel()}`)];
 }
-const APPV = "1797036778";
+const APPV = "1797369648";
 function verLabel() { const n = +APPV; if (!n) return "test"; const d = new Date(n * 1000); return `${dmy(d)} ${String(d.getHours()).padStart(2, "0")}h${String(d.getMinutes()).padStart(2, "0")}`; }
 function changePin() {
   let oldPin = null, first = null;
@@ -555,7 +555,7 @@ async function sendRegister(p, d, days) {
   const ov = h("div", { class: "overlay", role: "dialog", "aria-label": "Making the PDF" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1797036778"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797036778"); await loadJs("./js/pdf.js?v=1797036778");
+    await loadJs("./js/lib/html2canvas.min.js?v=1797369648"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797369648"); await loadJs("./js/pdf.js?v=1797369648");
     const { html, title } = attDoc(p, d, days); const file = await window.FibPdf.diaryPdf(html, title);
     const m = ov.querySelector(".modal"); m.innerHTML = "";
     m.append(h("h2", {}, "Register PDF ready"), h("p", {}, file.name),
@@ -672,7 +672,7 @@ async function timeZone() {
   try {
     try { Store.kick(); await refreshDevices(true); } catch (e) {}
     await new Promise(r => setTimeout(r, 1800));
-    await loadJs("./js/lib/html2canvas.min.js?v=1797036778"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797036778"); await loadJs("./js/pdf.js?v=1797036778");
+    await loadJs("./js/lib/html2canvas.min.js?v=1797369648"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797369648"); await loadJs("./js/pdf.js?v=1797369648");
     const D = tzData(), stamp = `${dmy(new Date())} ${hhmm()}`, name = `FIBRACO - Time Zone (${stamp})`;
     const pdf = await window.FibPdf.diaryPdf(tzHtml(D), name);
     const json = new File([JSON.stringify(D, null, 1)], name.replace(/[\\/:*?"<>|]+/g, "-") + ".json", { type: "application/json" });
@@ -1852,7 +1852,7 @@ async function recordPdf() {
   const ov = h("div", { class: "overlay", role: "dialog", "aria-label": "Making the PDF" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1797036778"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797036778"); await loadJs("./js/pdf.js?v=1797036778");
+    await loadJs("./js/lib/html2canvas.min.js?v=1797369648"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797369648"); await loadJs("./js/pdf.js?v=1797369648");
     const f = S.form, src = [...app.children].filter(k => !k.matches(".bar, .fb-btn, .ro-bar, .psub, .err, .pnav, .addrow"));
     const box = document.createElement("div");
     for (const k of src) {
@@ -2103,7 +2103,7 @@ async function sendOrder(f) {
   const ov = h("div", { class: "overlay", role: "dialog", "aria-label": "Making the PDF" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1797036778"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797036778"); await loadJs("./js/pdf.js?v=1797036778");
+    await loadJs("./js/lib/html2canvas.min.js?v=1797369648"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797369648"); await loadJs("./js/pdf.js?v=1797369648");
     const { html, title } = orderDoc(f);
     const file = await window.FibPdf.diaryPdf(html, title);
     const m = ov.querySelector(".modal"); m.innerHTML = "";
@@ -3257,7 +3257,7 @@ async function bpsMailsFor(p, day) {
   await Promise.all(pre.phs.map(q => q && q.ph && !PHOTO_CACHE.has(q.ph) && !(q.url || "").startsWith("data:") ? Store.photo(q.ph).then(d => { if (d) PHOTO_CACHE.set(q.ph, d); }).catch(() => {}) : 0));
   const d = bpsBorrow(p, () => bpsDoc(p, day)), allDone = bpsBorrow(p, () => bpsAllDone());
   const files = await window.FibPdf.diaryPdf(d.html, d.title, { scale: 1.6, quality: 0.72, maxBytes: 5e6, header: d.header }), list = Array.isArray(files) ? files : [files];
-  const xl = pre.rows ? await loadJs("./js/piotr.js?v=1797036778").then(() => { const b = window.PiotrXlsx.build(pre.rows); return new File([b], `Bioseco_Wolf_Fibraco_status (${dmy(today())}).xlsx`, { type: b.type }); }).catch(() => null) : null;
+  const xl = pre.rows ? await loadJs("./js/piotr.js?v=1797369648").then(() => { const b = window.PiotrXlsx.build(pre.rows); return new File([b], `Bioseco_Wolf_Fibraco_status (${dmy(today())}).xlsx`, { type: b.type }); }).catch(() => null) : null;
   const dTxt = nice(new Date(day + "T12:00:00")), mails = [];
   for (let i = 0; i < list.length; i++) {
     const f = list[i], part = list.length > 1 ? ` (part ${i + 1} of ${list.length})` : "";
@@ -3866,7 +3866,7 @@ function liveExtra(pid) {
 }
 // Wanro 30 Oct: Piotr's table, filled in by itself. The office marks extra works. Download his Excel or email it to him.
 const piotrRows = () => { const o = {}; for (const [r, , w] of LiveUI.PIOTR) { const y = liveBoard(w, 0).y; o[r] = LiveUI.PCOLS.map(([k]) => y[k]); } return o; };
-async function piotrFile() { await loadJs("./js/piotr.js?v=1797036778"); const b = window.PiotrXlsx.build(piotrRows()); return new File([b], `Bioseco_Wolf_Fibraco_status (${dmy(today())}).xlsx`, { type: b.type }); }
+async function piotrFile() { await loadJs("./js/piotr.js?v=1797369648"); const b = window.PiotrXlsx.build(piotrRows()); return new File([b], `Bioseco_Wolf_Fibraco_status (${dmy(today())}).xlsx`, { type: b.type }); }
 function vPiotr() {
   const p = S.project, admin = isAdmin(S.user), box = h("div", { class: "lv" });
   const cell = (w, k, v) => { if (k !== "xw" || !admin) return null; const c = bpsOf(w);
@@ -3887,7 +3887,7 @@ function vPiotr() {
     admin && xw.length ? sheet("", h("div", { class: "band" }, "Extra works, a short note each (Bioseco see it)"), h("table", {}, h("tbody", {}, ...xw.map(([, lab, w]) => { const c = bpsOf(w);
       return h("tr", {}, h("td", { class: "lab" }, lab), h("td", {}, inp("text", c.xw.note, v => { c.xw.note = v; persistSoon(); shareSoon(1500); }, "e.g. module replaced on Bioseco's request"))); })))) : null,
     h("div", { class: "row", style: "gap:8px;flex-wrap:wrap" },
-      h("button", { type: "button", class: "btn-w", onclick: async () => { try { const f = await piotrFile(); await loadJs("./js/pdf.js?v=1797036778"); await window.FibPdf.shareFile(f, f.name); } catch (e) { showInfo("Could not make the Excel", `${e.message || e}.`); } } }, "Download the Excel"),
+      h("button", { type: "button", class: "btn-w", onclick: async () => { try { const f = await piotrFile(); await loadJs("./js/pdf.js?v=1797369648"); await window.FibPdf.shareFile(f, f.name); } catch (e) { showInfo("Could not make the Excel", `${e.message || e}.`); } } }, "Download the Excel"),
       admin ? h("button", { type: "button", class: "submit", onclick: send }, "Email it to Piotr now") : null)];
 }
 function vLive() {
@@ -4176,7 +4176,7 @@ async function warnPdf(c, kind) {
   const ov = h("div", { class: "overlay", role: "dialog" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1797036778"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797036778"); await loadJs("./js/pdf.js?v=1797036778");
+    await loadJs("./js/lib/html2canvas.min.js?v=1797369648"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797369648"); await loadJs("./js/pdf.js?v=1797369648");
     const esc = x => String(x == null ? "" : x).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
     const p = PEOPLE.find(x => x.name === c.who) || {}, pr = CFG.projects.find(x => x.id === c.pid) || {}, t = c.test || {}, [, catLab, , alc] = wCat(c.cat);
     const head = `<table style="width:100%;border-collapse:collapse;margin-bottom:12px"><tr><td rowspan="3" style="border:0.6pt solid #888;width:38%;text-align:center"><img src="${LOGO}" style="width:180px"></td><td style="border:0.6pt solid #888;font-size:8.5pt"><u>E-mail #</u></td><td style="border:0.6pt solid #888;font-size:8.5pt">info@fibraco.co.za &amp; wanro@fibraco.co.za</td></tr><tr><td style="border:0.6pt solid #888;font-size:8.5pt"><u>Reg #</u></td><td style="border:0.6pt solid #888;font-size:8.5pt">2021 / 770505 / 07</td></tr><tr><td style="border:0.6pt solid #888;font-size:8.5pt"><u>Address #</u></td><td style="border:0.6pt solid #888;font-size:8.5pt">Section 5A, SS Don Dias, Beach Indaba Building, 22 Dias Rd, Jeffreys Bay, South Africa, 6330</td></tr></table>`;
@@ -4211,7 +4211,7 @@ async function bpsReport(email, day = ymd(today())) {
   const ov = h("div", { class: "overlay", role: "dialog" }, h("div", { class: "modal" }, h("h2", {}, email ? "Approving and emailing" : "Making the report"), h("p", {}, "Fetching the photos and building the PDF. Keep the app open on this screen.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1797036778"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797036778"); await loadJs("./js/pdf.js?v=1797036778");
+    await loadJs("./js/lib/html2canvas.min.js?v=1797369648"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797369648"); await loadJs("./js/pdf.js?v=1797369648");
     const ws = ["SUBSTATION", ...bpsWtgs()], phs = ws.flatMap(w => Object.values(bpsOf(w).ph).flat());
     await Promise.all(phs.map(p => p.ph && !PHOTO_CACHE.has(p.ph) && !(p.url || "").startsWith("data:") ? Store.photo(p.ph).then(d => { if (d) PHOTO_CACHE.set(p.ph, d); }).catch(() => {}) : 0));
     const d = bpsDoc(S.project, day);
@@ -5261,7 +5261,7 @@ async function sendDiary(k, project, date) {
   const ov = h("div", { class: "overlay", role: "dialog", "aria-label": "Making the PDF" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment. The share menu opens by itself.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1797036778"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797036778"); await loadJs("./js/pdf.js?v=1797036778");
+    await loadJs("./js/lib/html2canvas.min.js?v=1797369648"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797369648"); await loadJs("./js/pdf.js?v=1797369648");
     await ensureWeather(k, project, date);
     await fetchDayPhotos(k);
     const { html, title } = diaryDoc(k, project, date);
@@ -5377,7 +5377,7 @@ async function processMailQ1() {
   let wl = null;
   try {
     wl = await wakeOn();
-    await loadJs("./js/lib/html2canvas.min.js?v=1797036778"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797036778"); await loadJs("./js/pdf.js?v=1797036778");
+    await loadJs("./js/lib/html2canvas.min.js?v=1797369648"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797369648"); await loadJs("./js/pdf.js?v=1797369648");
     for (const j of go) {
       const p = CFG.projects.find(x => x.id === j.pid); if (!p) { j.done = true; continue; }
       if (!j.flash && !j.bpsOnly) { const m0 = Store.get(`mail|${j.pid}|${j.ds}`); if (m0 && m0.jobAt && m0.jobAt >= j.at) { j.done = true; continue; } } // another phone already sent it
@@ -6793,7 +6793,7 @@ async function tsSendPdf(r) {
   const ov = h("div", { class: "overlay", role: "dialog", "aria-label": "Making the PDF" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1797036778"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797036778"); await loadJs("./js/pdf.js?v=1797036778");
+    await loadJs("./js/lib/html2canvas.min.js?v=1797369648"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797369648"); await loadJs("./js/pdf.js?v=1797369648");
     const { html, title } = tsPdfHtml(r); const file = await window.FibPdf.diaryPdf(html, title);
     const m = ov.querySelector(".modal"); m.innerHTML = "";
     m.append(h("h2", {}, "Report ready"), h("p", {}, file.name), h("div", { class: "row" }, h("button", { class: "btn-g", type: "button", onclick: () => ov.remove() }, "Close"),
@@ -7227,6 +7227,18 @@ async function boot() {
         await Store.wipe(true); return screen(h("h1", { class: "big", style: "text-align:center" }, "App cleared"), centre("The PIN was wrong 10 times, so the app cleared itself on this phone."), centre("Ask the office to set it up again on this phone.")); }
       say(left <= 3 ? `Wrong PIN. ${left} ${left === 1 ? "try" : "tries"} left before the app clears itself on this phone.` : ok >= 3 ? "Wrong PIN. Forgot it? Ask the office to reset it." : "Wrong PIN. Try again.");
     }, null, null, fp);
+  }
+  // Wanro 15 Dec: inside the Fibraco Field Android app there is no browser to open the link in, so the link is pasted here once
+  if (window.FIB_NATIVE) {
+    const box = h("textarea", { rows: 3, placeholder: "Paste your personal link here", style: "width:100%;font-size:16px;padding:10px;margin:10px 0;border-radius:8px" });
+    const go = () => {
+      const t = (box.value || "").trim(), i = t.indexOf("#"), q = new URLSearchParams(i >= 0 ? t.slice(i + 1) : t);
+      if (!q.get("k") || !q.get("t")) return showInfo("That is not a Fibraco link", "Copy the whole link from WhatsApp, starting with https, and paste it again.");
+      location.hash = "k=" + q.get("k") + "&t=" + q.get("t"); location.reload();
+    };
+    return screen(h("h1", { class: "big", style: "text-align:center" }, "Fibraco Field"),
+      h("p", { style: "text-align:center;padding:0 20px" }, "Paste your personal link once. Press and hold the link in WhatsApp, tap Copy, then press and hold the box below and tap Paste."),
+      h("div", { style: "padding:0 20px" }, box, h("button", { class: "btn-w", type: "button", style: "padding:12px 22px;width:100%", onclick: go }, "Open the app")));
   }
   screen(h("h1", { class: "big", style: "text-align:center" }, "Fibraco Field"), h("p", { style: "text-align:center;padding:0 20px" }, "Open the app with your personal link from WhatsApp. It only works for you."));
 }
