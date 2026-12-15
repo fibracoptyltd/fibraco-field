@@ -232,7 +232,7 @@ const Store = (() => {
     },
     // office only
     listDevices: () => rpc("list_devices", {}),
-    setDevice: (member, dev, status) => rpc("set_device", { p_member: member, p_dev: dev, p_status: status }),
+    setDevice: (member, dev, status) => window.FIB_MASTER ? Promise.reject(new Error("View only")) : rpc("set_device", { p_member: member, p_dev: dev, p_status: status }),
     // Wanro 30 Oct: a box in the setup file meant for this person only, opened with a key made from this phone's own link token
     async personal(box) { if (!box || !TOKEN) return null;
       try { const raw = await crypto.subtle.digest("SHA-256", enc.encode("fibraco-personal|" + TOKEN)), k = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
@@ -241,23 +241,27 @@ const Store = (() => {
     async keepLocal(k, v) { await metaSet("loc_" + k, v == null ? null : await seal(v)); },
     async readLocal(k) { const b = await metaGet("loc_" + k).catch(() => null); if (!b) return null; try { return await open(b.iv, b.data); } catch (e) { return null; } },
     isDirty(id) { const v = mem.get(id); return !!(v && v.dirty); },
-    removeDevice: (member, dev) => rpc("remove_device", { p_member: member, p_dev: dev }),
+    removeDevice: (member, dev) => window.FIB_MASTER ? Promise.reject(new Error("View only")) : rpc("remove_device", { p_member: member, p_dev: dev }),
     // reports to the client: the phone hands the PDFs to the server's send-report piece, which emails them from reports@fibraco.co.za
     async sendReport(body) {
+      if (window.FIB_MASTER) { const e = new Error("View only. Fibraco Master never sends anything."); e.status = 403; throw e; }
       const r = await fetch(`${CONF.url}/functions/v1/send-report`, { method: "POST", headers: { "Content-Type": "application/json", apikey: CONF.anon, Authorization: `Bearer ${CONF.anon}` }, body: JSON.stringify(Object.assign({ token: TOKEN, device: DEV }, body)) });
       const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {}
       if (!r.ok) { const e = new Error((j && j.error) || `send-report ${r.status}`); e.status = r.status; throw e; }
       return j;
     },
-    setMember: (member, active) => rpc("set_member", { p_member: member, p_active: active }),
+    setMember: (member, active) => window.FIB_MASTER ? Promise.reject(new Error("View only")) : rpc("set_member", { p_member: member, p_active: active }),
     // Wanro 9 Nov: the office sets who is site manager and crew in the app, the server follows straight away
     getAccess: () => rpc("get_access", {}),
-    setAccess: (member, tags, supervisor) => rpc("set_access", { p_member: member, p_tags: tags, p_supervisor: !!supervisor }),
+    setAccess: (member, tags, supervisor) => window.FIB_MASTER ? Promise.reject(new Error("View only")) : rpc("set_access", { p_member: member, p_tags: tags, p_supervisor: !!supervisor }),
     get(id) { const v = mem.get(id); return v ? v.obj : undefined; },
     list(prefix) { const out = []; for (const [id, v] of mem) if (id.startsWith(prefix)) out.push([id, v.obj]); return out; },
     metaFor: null, // set by the app: who may see this record, and whether others may update it
     async put(id, obj, kind = "r", meta) {
       const at = new Date().toISOString();
+      // Wanro 16 Dec: Fibraco Master is view only. A screen may still note something for itself while it is open,
+      // but nothing is kept on the phone and nothing ever goes to the server.
+      if (window.FIB_MASTER) { mem.set(id, { obj, kind, at, dirty: 0, meta: meta || {} }); return; }
       meta = meta || (api.metaFor ? api.metaFor(id, obj, kind) : null) || {};
       mem.set(id, { obj, kind, at, dirty: 1, meta });
       const box = await seal({ obj, kind, at, dirty: 1, meta }), idBox = await seal(id);
@@ -272,7 +276,7 @@ const Store = (() => {
       return null;
     },
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
-    async lock(ids, op = "lock") { pendingLocks.push({ op, ids }); await metaSet("locks", await seal(pendingLocks)); api.kick(); },
+    async lock(ids, op = "lock") { if (window.FIB_MASTER) return; pendingLocks.push({ op, ids }); await metaSet("locks", await seal(pendingLocks)); api.kick(); },
     // check the PIN without changing anything (used when he signs with his saved signature)
     async checkPin(pin) {
       try { await unwrap(pin, await metaGet("wrapped")); await metaSet("fails", 0); return true; }

@@ -1,6 +1,7 @@
 name: Build Fibraco Field Android app
 
 # Wanro 16 Dec 2026: Fibraco Field as its own Android app (no browser). The app's screens are packed inside the APK.
+# Two apps from the same screens: Fibraco Field (everyone) and Fibraco Master (Wanro only, view only, every person's app).
 on:
   workflow_dispatch:
   push:
@@ -14,6 +15,20 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - file: Fibraco-Field
+            id: za.co.fibraco.field
+            name: Fibraco Field
+            ua: FibracoFieldApp
+            res: res
+          - file: Fibraco-Master
+            id: za.co.fibraco.master
+            name: Fibraco Master
+            ua: FibracoFieldApp FibracoMasterApp
+            res: res-master
     steps:
       - uses: actions/checkout@v4
 
@@ -37,6 +52,20 @@ jobs:
           sed -i "s/window.FIB_APP_BUILD = \"dev\"/window.FIB_APP_BUILD = \"${GITHUB_RUN_NUMBER}\"/" $W/js/native.js
           du -sh $W
 
+      - name: App name and id
+        working-directory: android-app
+        run: |
+          node -e '
+            const fs = require("fs"), c = JSON.parse(fs.readFileSync("capacitor.config.json", "utf8"));
+            c.appId = process.env.APP_ID; c.appName = process.env.APP_NAME;
+            c.appendUserAgent = process.env.APP_UA; c.android.appendUserAgent = process.env.APP_UA;
+            fs.writeFileSync("capacitor.config.json", JSON.stringify(c, null, 2));
+            console.log(c);'
+        env:
+          APP_ID: ${{ matrix.id }}
+          APP_NAME: ${{ matrix.name }}
+          APP_UA: ${{ matrix.ua }}
+
       - name: Install Capacitor
         working-directory: android-app
         run: npm install --no-audit --no-fund
@@ -50,13 +79,14 @@ jobs:
       - name: Icon, start screen, permissions and version
         working-directory: android-app/android/app/src/main
         run: |
+          R=../../../../${{ matrix.res }}
           rm -rf res/mipmap-anydpi-v26
-          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do cp ../../../../res/mipmap-$d/*.png res/mipmap-$d/; done
-          find res -name 'splash.png' -exec cp ../../../../res/splash.png {} \;
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do cp $R/mipmap-$d/*.png res/mipmap-$d/; done
+          find res -name 'splash.png' -exec cp $R/splash.png {} \;
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.VIBRATE" />#' AndroidManifest.xml
           grep -c "permission" AndroidManifest.xml
           sed -i "s/versionCode 1/versionCode ${GITHUB_RUN_NUMBER}/; s/versionName \"1.0\"/versionName \"1.${GITHUB_RUN_NUMBER}\"/" ../../build.gradle
-          grep -n "versionCode\|versionName" ../../build.gradle
+          grep -n "versionCode\|versionName\|applicationId" ../../build.gradle
 
       - name: Build
         working-directory: android-app/android
@@ -70,14 +100,14 @@ jobs:
           IN=android-app/android/app/build/outputs/apk/release/app-release-unsigned.apk
           mkdir -p out
           $BT/zipalign -p -f 4 $IN out/aligned.apk
-          $BT/apksigner sign --ks package/template/android/app/debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out "out/Fibraco-Field-${GITHUB_RUN_NUMBER}.apk" out/aligned.apk
+          $BT/apksigner sign --ks package/template/android/app/debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out "out/${{ matrix.file }}-${GITHUB_RUN_NUMBER}.apk" out/aligned.apk
           rm out/aligned.apk
-          $BT/apksigner verify "out/Fibraco-Field-${GITHUB_RUN_NUMBER}.apk"
+          $BT/apksigner verify "out/${{ matrix.file }}-${GITHUB_RUN_NUMBER}.apk"
           ls -la out
 
       - name: Publish the download
         uses: softprops/action-gh-release@v2
         with:
           tag_name: app-${{ github.run_number }}
-          name: Fibraco Field app ${{ github.run_number }}
+          name: Fibraco Field apps ${{ github.run_number }}
           files: out/*.apk

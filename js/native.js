@@ -4,6 +4,8 @@
 (function () {
   var isApp = /FibracoFieldApp/.test(navigator.userAgent || "");
   window.FIB_NATIVE = isApp;
+  // Fibraco Master: Wanro's own view-only app that shows each person's app in turn
+  window.FIB_MASTER = isApp && /FibracoMasterApp/.test(navigator.userAgent || "");
   window.FIB_SITE = "https://fibracoptyltd.github.io/fibraco-field/"; // only for the setup file and the voice engine
   window.FIB_APP_BUILD = "dev";
   if (!isApp) return;

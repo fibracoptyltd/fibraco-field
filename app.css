@@ -1102,3 +1102,14 @@ body.vhome .tile.tpj.outred .tpj-n{font-size:calc(9px*var(--kf,1));letter-spacin
 .where-map iframe{width:100%;height:100%;border:0;pointer-events:none;display:block}
 .where-map a{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:flex-end;padding:8px;text-decoration:none}
 .where-map a span{background:#0069aa;color:#fff;font-weight:700;font-size:12.5px;padding:6px 10px;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+
+/* Fibraco Master (Wanro 16 Dec 2026): who you are looking at, top left. Arrows to the next person, top right. */
+.master-on .app { padding-top: 64px; }
+.master-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 9000; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px; background: #0b1b2b; color: #fff; border-bottom: 3px solid #f29900; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+.master-bar .mb-name { display: flex; flex-direction: column; min-width: 0; }
+.master-bar .mb-name b { font-size: 19px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.master-bar .mb-name small { font-size: 12px; color: #c9d3de; }
+.master-bar .mb-arrows { display: flex; gap: 8px; flex: none; }
+.master-bar .mb-arrows button { width: 48px; height: 44px; border-radius: 10px; border: 0; background: #f29900; color: #0b1b2b; font-size: 30px; font-weight: 900; line-height: 1; }
+.master-bar .mb-arrows button:active { background: #ffd27a; }
