@@ -396,7 +396,7 @@ function vProjects() {
         bioSetup(); } }, "Fingerprint")),
     h("p", { class: "note", style: "text-align:center;margin-top:10px" }, `App version ${verLabel()}`)];
 }
-const APPV = "1797374502";
+const APPV = "1797534620";
 function verLabel() { const n = +APPV; if (!n) return "test"; const d = new Date(n * 1000); return `${dmy(d)} ${String(d.getHours()).padStart(2, "0")}h${String(d.getMinutes()).padStart(2, "0")}`; }
 function changePin() {
   let oldPin = null, first = null;
@@ -555,7 +555,7 @@ async function sendRegister(p, d, days) {
   const ov = h("div", { class: "overlay", role: "dialog", "aria-label": "Making the PDF" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1797374502"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797374502"); await loadJs("./js/pdf.js?v=1797374502");
+    await loadJs("./js/lib/html2canvas.min.js?v=1797534620"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797534620"); await loadJs("./js/pdf.js?v=1797534620");
     const { html, title } = attDoc(p, d, days); const file = await window.FibPdf.diaryPdf(html, title);
     const m = ov.querySelector(".modal"); m.innerHTML = "";
     m.append(h("h2", {}, "Register PDF ready"), h("p", {}, file.name),
@@ -672,7 +672,7 @@ async function timeZone() {
   try {
     try { Store.kick(); await refreshDevices(true); } catch (e) {}
     await new Promise(r => setTimeout(r, 1800));
-    await loadJs("./js/lib/html2canvas.min.js?v=1797374502"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797374502"); await loadJs("./js/pdf.js?v=1797374502");
+    await loadJs("./js/lib/html2canvas.min.js?v=1797534620"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797534620"); await loadJs("./js/pdf.js?v=1797534620");
     const D = tzData(), stamp = `${dmy(new Date())} ${hhmm()}`, name = `FIBRACO - Time Zone (${stamp})`;
     const pdf = await window.FibPdf.diaryPdf(tzHtml(D), name);
     const json = new File([JSON.stringify(D, null, 1)], name.replace(/[\\/:*?"<>|]+/g, "-") + ".json", { type: "application/json" });
@@ -1852,7 +1852,7 @@ async function recordPdf() {
   const ov = h("div", { class: "overlay", role: "dialog", "aria-label": "Making the PDF" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1797374502"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797374502"); await loadJs("./js/pdf.js?v=1797374502");
+    await loadJs("./js/lib/html2canvas.min.js?v=1797534620"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797534620"); await loadJs("./js/pdf.js?v=1797534620");
     const f = S.form, src = [...app.children].filter(k => !k.matches(".bar, .fb-btn, .ro-bar, .psub, .err, .pnav, .addrow"));
     const box = document.createElement("div");
     for (const k of src) {
@@ -2103,7 +2103,7 @@ async function sendOrder(f) {
   const ov = h("div", { class: "overlay", role: "dialog", "aria-label": "Making the PDF" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1797374502"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797374502"); await loadJs("./js/pdf.js?v=1797374502");
+    await loadJs("./js/lib/html2canvas.min.js?v=1797534620"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797534620"); await loadJs("./js/pdf.js?v=1797534620");
     const { html, title } = orderDoc(f);
     const file = await window.FibPdf.diaryPdf(html, title);
     const m = ov.querySelector(".modal"); m.innerHTML = "";
@@ -3257,7 +3257,7 @@ async function bpsMailsFor(p, day) {
   await Promise.all(pre.phs.map(q => q && q.ph && !PHOTO_CACHE.has(q.ph) && !(q.url || "").startsWith("data:") ? Store.photo(q.ph).then(d => { if (d) PHOTO_CACHE.set(q.ph, d); }).catch(() => {}) : 0));
   const d = bpsBorrow(p, () => bpsDoc(p, day)), allDone = bpsBorrow(p, () => bpsAllDone());
   const files = await window.FibPdf.diaryPdf(d.html, d.title, { scale: 1.6, quality: 0.72, maxBytes: 5e6, header: d.header }), list = Array.isArray(files) ? files : [files];
-  const xl = pre.rows ? await loadJs("./js/piotr.js?v=1797374502").then(() => { const b = window.PiotrXlsx.build(pre.rows); return new File([b], `Bioseco_Wolf_Fibraco_status (${dmy(today())}).xlsx`, { type: b.type }); }).catch(() => null) : null;
+  const xl = pre.rows ? await loadJs("./js/piotr.js?v=1797534620").then(() => { const b = window.PiotrXlsx.build(pre.rows); return new File([b], `Bioseco_Wolf_Fibraco_status (${dmy(today())}).xlsx`, { type: b.type }); }).catch(() => null) : null;
   const dTxt = nice(new Date(day + "T12:00:00")), mails = [];
   for (let i = 0; i < list.length; i++) {
     const f = list[i], part = list.length > 1 ? ` (part ${i + 1} of ${list.length})` : "";
@@ -3866,7 +3866,7 @@ function liveExtra(pid) {
 }
 // Wanro 30 Oct: Piotr's table, filled in by itself. The office marks extra works. Download his Excel or email it to him.
 const piotrRows = () => { const o = {}; for (const [r, , w] of LiveUI.PIOTR) { const y = liveBoard(w, 0).y; o[r] = LiveUI.PCOLS.map(([k]) => y[k]); } return o; };
-async function piotrFile() { await loadJs("./js/piotr.js?v=1797374502"); const b = window.PiotrXlsx.build(piotrRows()); return new File([b], `Bioseco_Wolf_Fibraco_status (${dmy(today())}).xlsx`, { type: b.type }); }
+async function piotrFile() { await loadJs("./js/piotr.js?v=1797534620"); const b = window.PiotrXlsx.build(piotrRows()); return new File([b], `Bioseco_Wolf_Fibraco_status (${dmy(today())}).xlsx`, { type: b.type }); }
 function vPiotr() {
   const p = S.project, admin = isAdmin(S.user), box = h("div", { class: "lv" });
   const cell = (w, k, v) => { if (k !== "xw" || !admin) return null; const c = bpsOf(w);
@@ -3887,7 +3887,7 @@ function vPiotr() {
     admin && xw.length ? sheet("", h("div", { class: "band" }, "Extra works, a short note each (Bioseco see it)"), h("table", {}, h("tbody", {}, ...xw.map(([, lab, w]) => { const c = bpsOf(w);
       return h("tr", {}, h("td", { class: "lab" }, lab), h("td", {}, inp("text", c.xw.note, v => { c.xw.note = v; persistSoon(); shareSoon(1500); }, "e.g. module replaced on Bioseco's request"))); })))) : null,
     h("div", { class: "row", style: "gap:8px;flex-wrap:wrap" },
-      h("button", { type: "button", class: "btn-w", onclick: async () => { try { const f = await piotrFile(); await loadJs("./js/pdf.js?v=1797374502"); await window.FibPdf.shareFile(f, f.name); } catch (e) { showInfo("Could not make the Excel", `${e.message || e}.`); } } }, "Download the Excel"),
+      h("button", { type: "button", class: "btn-w", onclick: async () => { try { const f = await piotrFile(); await loadJs("./js/pdf.js?v=1797534620"); await window.FibPdf.shareFile(f, f.name); } catch (e) { showInfo("Could not make the Excel", `${e.message || e}.`); } } }, "Download the Excel"),
       admin ? h("button", { type: "button", class: "submit", onclick: send }, "Email it to Piotr now") : null)];
 }
 function vLive() {
@@ -4176,7 +4176,7 @@ async function warnPdf(c, kind) {
   const ov = h("div", { class: "overlay", role: "dialog" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1797374502"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797374502"); await loadJs("./js/pdf.js?v=1797374502");
+    await loadJs("./js/lib/html2canvas.min.js?v=1797534620"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797534620"); await loadJs("./js/pdf.js?v=1797534620");
     const esc = x => String(x == null ? "" : x).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
     const p = PEOPLE.find(x => x.name === c.who) || {}, pr = CFG.projects.find(x => x.id === c.pid) || {}, t = c.test || {}, [, catLab, , alc] = wCat(c.cat);
     const head = `<table style="width:100%;border-collapse:collapse;margin-bottom:12px"><tr><td rowspan="3" style="border:0.6pt solid #888;width:38%;text-align:center"><img src="${LOGO}" style="width:180px"></td><td style="border:0.6pt solid #888;font-size:8.5pt"><u>E-mail #</u></td><td style="border:0.6pt solid #888;font-size:8.5pt">info@fibraco.co.za &amp; wanro@fibraco.co.za</td></tr><tr><td style="border:0.6pt solid #888;font-size:8.5pt"><u>Reg #</u></td><td style="border:0.6pt solid #888;font-size:8.5pt">2021 / 770505 / 07</td></tr><tr><td style="border:0.6pt solid #888;font-size:8.5pt"><u>Address #</u></td><td style="border:0.6pt solid #888;font-size:8.5pt">Section 5A, SS Don Dias, Beach Indaba Building, 22 Dias Rd, Jeffreys Bay, South Africa, 6330</td></tr></table>`;
@@ -4211,7 +4211,7 @@ async function bpsReport(email, day = ymd(today())) {
   const ov = h("div", { class: "overlay", role: "dialog" }, h("div", { class: "modal" }, h("h2", {}, email ? "Approving and emailing" : "Making the report"), h("p", {}, "Fetching the photos and building the PDF. Keep the app open on this screen.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1797374502"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797374502"); await loadJs("./js/pdf.js?v=1797374502");
+    await loadJs("./js/lib/html2canvas.min.js?v=1797534620"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797534620"); await loadJs("./js/pdf.js?v=1797534620");
     const ws = ["SUBSTATION", ...bpsWtgs()], phs = ws.flatMap(w => Object.values(bpsOf(w).ph).flat());
     await Promise.all(phs.map(p => p.ph && !PHOTO_CACHE.has(p.ph) && !(p.url || "").startsWith("data:") ? Store.photo(p.ph).then(d => { if (d) PHOTO_CACHE.set(p.ph, d); }).catch(() => {}) : 0));
     const d = bpsDoc(S.project, day);
@@ -4827,7 +4827,7 @@ function vReview() {
         const noQty = people.flatMap(pn => (((S.sections[k] || {})[pn] || {}).other || []).filter(o => o.act && (o.qty === undefined || o.qty === "")).map(o => `${pn}: ${nice2(o.act)}, ${o.loc || ""}`));
         if (noQty.length) return showInfo("Quantities missing", "Put the quantity on every Other work line before you sign (0 if two men wrote the same job, so it counts once): " + noQty.join("  |  "));
         const yd = new Date(today()); yd.setDate(yd.getDate() - 1); const old = ymd(S.date) !== ymd(today()) && ymd(S.date) !== ymd(yd);
-        const doSign = () => mySig(v => { if (!v) return; S.final[k] = new Date().toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit" }).replace(":", "h"); S.done[k] = true; persist(); Store.put("final|" + k, Object.assign({ at: S.final[k], by: S.user, sig: v, date: ymd(S.date), needPM: !isAdmin(S.user) }, missing.length ? { missing } : {})); people.forEach(pn => putProg(S.project.id, ymd(S.date), pn, myTasks(pn), ((S.sections[k] || {})[pn] || {}).rows || [], ((S.sections[k] || {})[pn] || {}).other || [])); Store.lock(["alloc|" + k, "site|" + k, "final|" + k, ...people.map(p => `sec|${k}|${p}`)]); closeDstis(S.project.id, ymd(S.date), S.user); if (isAdmin(S.user)) queueReports(S.project, S.date); S.form = { type: "diary", project: S.project, date: S.date, user: S.user, photos: [] }; go("done"); });
+        const P0 = keyParts(k), doSign = () => mySig(v => { if (!v) return; const P = P0.p || S.project, D = P0.d; S.final[k] = new Date().toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit" }).replace(":", "h"); S.done[k] = true; persist(); Store.put("final|" + k, Object.assign({ at: S.final[k], by: S.user, sig: v, date: P0.ds, needPM: !isAdmin(S.user) }, missing.length ? { missing } : {})); people.forEach(pn => putProg(P.id, P0.ds, pn, myTasks(pn), ((S.sections[k] || {})[pn] || {}).rows || [], ((S.sections[k] || {})[pn] || {}).other || [])); Store.lock(["alloc|" + k, "site|" + k, "final|" + k, ...people.map(p => `sec|${k}|${p}`)]); closeDstis(P.id, P0.ds, S.user); if (isAdmin(S.user)) queueReports(P, D); S.form = { type: "diary", project: S.project, date: S.date, user: S.user, photos: [] }; go("done"); });
         if (old) askYesNo(`Sign the diary for ${nice(S.date)}?`, `This is not today's or yesterday's diary. You are signing ${S.project.short} for ${nice(S.date)}. Only carry on if that is the day you mean.`, "Yes, sign this day", doSign); else doSign(); } }, "3. Sign and make final"))];
 }
 // ---------- daily diary as PDF (made on the phone, then shared) ----------
@@ -5261,7 +5261,7 @@ async function sendDiary(k, project, date) {
   const ov = h("div", { class: "overlay", role: "dialog", "aria-label": "Making the PDF" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment. The share menu opens by itself.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1797374502"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797374502"); await loadJs("./js/pdf.js?v=1797374502");
+    await loadJs("./js/lib/html2canvas.min.js?v=1797534620"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797534620"); await loadJs("./js/pdf.js?v=1797534620");
     await ensureWeather(k, project, date);
     await fetchDayPhotos(k);
     const { html, title } = diaryDoc(k, project, date);
@@ -5377,7 +5377,7 @@ async function processMailQ1() {
   let wl = null;
   try {
     wl = await wakeOn();
-    await loadJs("./js/lib/html2canvas.min.js?v=1797374502"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797374502"); await loadJs("./js/pdf.js?v=1797374502");
+    await loadJs("./js/lib/html2canvas.min.js?v=1797534620"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797534620"); await loadJs("./js/pdf.js?v=1797534620");
     for (const j of go) {
       const p = CFG.projects.find(x => x.id === j.pid); if (!p) { j.done = true; continue; }
       if (!j.flash && !j.bpsOnly) { const m0 = Store.get(`mail|${j.pid}|${j.ds}`); if (m0 && m0.jobAt && m0.jobAt >= j.at) { j.done = true; continue; } } // another phone already sent it
@@ -5398,6 +5398,9 @@ async function processMailQ1() {
       }
       const d = new Date(j.ds + "T12:00:00"), k = p.id + "|" + j.ds, fin = Store.get("final|" + k) || {};
       if ((fin.needPM && !fin.pmOk) || diaryVoid(k)) { j.done = true; continue; } // never to the client before the PM has signed it off, never a thrown-away diary
+      // Wanro 17 Dec: never a diary nobody signed, never one with no work saved, never one that belongs to another project
+      { const st = Store.get("site|" + k);
+        if (!j.bpsOnly && (!(fin.by || fin.pmOk) || !st || (st.project && st.project !== p.id) || (st.date && st.date !== j.ds))) { j.done = true; j.err = "Blocked: no signed diary for this project and day"; continue; } }
       const sm = fin.by || j.by, smP = PEOPLE.find(x => x.name === sm) || {}, office = (CFG.office ? [CFG.office] : []);
       const first = x => (x.name || "").split(" ")[0] || "there";
       const mails = []; let bps = null, dTo = [], sd = null, cd = null;
@@ -5470,12 +5473,16 @@ function waitingBar() {
   return h("div", { class: "stack" }, ...list.map(x => h("button", { type: "button", class: "mbtn today-bar", onclick: () => { S.project = x.p; S.date = new Date(x.ds + "T12:00:00"); S.month = S.date; S.hist = ["projects"]; S.view = "review"; render(); window.scrollTo(0, 0); } },
     `Diary waiting for you: ${x.p.short}, ${dmy(new Date(x.ds + "T12:00:00"))}`, h("small", {}, `Signed by ${x.o.by} at ${x.o.at}. Check it, then approve or correct it. Nothing goes to the client before you do.`))));
 }
+// Wanro 17 Dec: approving OYA 15 Dec also emailed an empty Bioseco Wolf diary for that day. The approval read the project
+// from the screen state, which had moved to another project. The project and day now always come from the diary itself.
+function keyParts(k) { const [pid, ds] = String(k).split("|"); return { p: (CFG.projects || []).find(x => x.id === pid) || PROJECTS.find(x => x.id === pid), pid, ds, d: new Date(ds + "T12:00:00") }; }
 function approveDiary(k) {
   if (!((Store.get("site|" + k) || {}).acts || []).some(r => r && r.act)) return showInfo("No work on this diary", "This diary has no line of work. Press Correct it first, add the work that was done, then sign the correction.");
+  const K = keyParts(k); if (!K.p) return;
   mySig(v => { if (!v) return;
     const fin = Store.get("final|" + k) || {}, now = new Date();
     Store.put("final|" + k, Object.assign({}, fin, { pmOk: true, pmBy: S.user, pmSig: v, pmAt: hhmm(now), pmDate: dmy(now) }));
-    closeDstis(S.project.id, ymd(S.date), S.user); queueReports(S.project, S.date); render();
+    closeDstis(K.pid, K.ds, S.user); queueReports(K.p, K.d); render();
     showInfo("Approved", "The diary and the day's DSTIs go to the client now, with your sign-off.");
   });
 }
@@ -5577,7 +5584,8 @@ function openCorrection(k) {
   f.combined = true; f.correcting = true; render(); autoWeather(f);
 }
 function signCorrection(f) {
-  const k = dayKey(), why = h("textarea", { placeholder: "What was corrected, for example: added the trip to Bloemfontein and the 12 SFPs delivered", style: "width:100%;min-height:96px;border-radius:6px;border:1px solid #c9ced6;padding:8px;color:#15191e;font:inherit" });
+  // Wanro 17 Dec: the key comes from the diary being corrected, never from whatever project the screen moved to
+  const k = f && f.project && /^\d{4}-\d\d-\d\d$/.test(f.date || "") ? f.project + "|" + f.date : dayKey(), K = keyParts(k), why = h("textarea", { placeholder: "What was corrected, for example: added the trip to Bloemfontein and the 12 SFPs delivered", style: "width:100%;min-height:96px;border-radius:6px;border:1px solid #c9ced6;padding:8px;color:#15191e;font:inherit" });
   const ov = h("div", { class: "overlay", role: "dialog", "aria-label": "Correction" }, h("div", { class: "modal" }, h("h2", {}, "What did you correct?"),
     h("p", {}, "For the office record only. The client never sees this note or that the diary was corrected."), why,
     h("div", { class: "row" }, h("button", { class: "btn-g", type: "button", onclick: () => ov.remove() }, "Cancel"),
@@ -5586,7 +5594,7 @@ function signCorrection(f) {
           putSite(k, formRecord(f), text);
           const fin = Store.get("final|" + k) || {}, now = new Date();
           Store.put("final|" + k, Object.assign({}, fin, { rev: (fin.rev || 0) + 1, revBy: S.user, revAt: hhmm(now), revDate: dmy(now), revWhy: text, revSig: v, pmOk: true, pmBy: S.user, pmSig: v, pmAt: hhmm(now), pmDate: dmy(now) }));
-          clearDraft(); S.formDirty = false; queueReports(S.project, S.date);
+          clearDraft(); S.formDirty = false; if (K.p) queueReports(K.p, K.d);
           S.hist.pop(); S.view = "review"; render(); window.scrollTo(0, 0);
           showInfo("Diary corrected", "Signed off by you. The client gets the corrected diary as approved, with no mention of the correction. Your note and the site manager's first version stay on record in the app only.");
         }); } }, "Sign the correction"))));
@@ -6793,7 +6801,7 @@ async function tsSendPdf(r) {
   const ov = h("div", { class: "overlay", role: "dialog", "aria-label": "Making the PDF" }, h("div", { class: "modal" }, h("h2", {}, "Making the PDF"), h("p", {}, "One moment.")));
   document.body.append(ov);
   try {
-    await loadJs("./js/lib/html2canvas.min.js?v=1797374502"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797374502"); await loadJs("./js/pdf.js?v=1797374502");
+    await loadJs("./js/lib/html2canvas.min.js?v=1797534620"); await loadJs("./js/lib/jspdf.umd.min.js?v=1797534620"); await loadJs("./js/pdf.js?v=1797534620");
     const { html, title } = tsPdfHtml(r); const file = await window.FibPdf.diaryPdf(html, title);
     const m = ov.querySelector(".modal"); m.innerHTML = "";
     m.append(h("h2", {}, "Report ready"), h("p", {}, file.name), h("div", { class: "row" }, h("button", { class: "btn-g", type: "button", onclick: () => ov.remove() }, "Close"),
