@@ -93,7 +93,7 @@ label.l{font-size:13px;font-weight:600;color:var(--soft)}
   <nav id="tabs" role="tablist" aria-label="Pages"></nav>
 </header>
 <main id="pager"></main>
-<footer><button id="talk" class="fbtn" type="button">🎤 Talk</button><button id="add" class="fbtn alt" type="button">+ Add</button></footer>
+<footer><button id="talk" class="fbtn" type="button">🎤 Talk</button><button id="add" class="fbtn alt" type="button">⌨ Type</button></footer>
 <div id="scrim" role="dialog" aria-modal="true"><div id="sheet"></div></div>
 <div id="toast"><span id="tmsg"></span><button id="undo" type="button">Undo</button></div>
 <div id="login"><h2 id="lt">Daily Actions</h2><p id="lp">Enter your PIN</p><div class="dots" id="ld"></div><div class="pad" id="lpad"></div></div>
@@ -177,6 +177,7 @@ async function load(quiet) {
 }
 function bucket(it) {
   const s = it.st || "open";
+  if (s === "deleted") return "deleted";
   if (s === "done") return "done";
   if (it.lvl === "note") return "note";
   if (s === "snoozed" && it.snooze && it.snooze > today()) return "snoozed";
@@ -184,7 +185,7 @@ function bucket(it) {
   return LV[it.lvl] ? it.lvl : "blue";
 }
 function groups() {
-  const g = { red: [], orange: [], blue: [], wait: [], grey: [], done: [], note: [], snoozed: [] };
+  const g = { red: [], orange: [], blue: [], wait: [], grey: [], done: [], note: [], snoozed: [], deleted: [] };
   for (const it of items) g[bucket(it)].push(it);
   for (const k in g) {
     if (k === "done") g[k] = g[k].sort((a, b) => String(b.upd || "").localeCompare(String(a.upd || ""))).slice(0, 40);
@@ -216,9 +217,10 @@ function rowHTML(it, c) {
 function medCard(m) {
   const w = medWhen(m);
   return `<div class="mcard"><div class="top"><h3>${esc(m.name)}</h3><span class="tag" style="--c:${m.taken ? "var(--don)" : m.overdue ? "var(--red)" : "var(--med)"}">${m.taken ? "Done" : m.overdue ? "Due" : "Next"}</span></div>
-    <div class="meta">${esc(m.note || "")}</div><div class="when ${w.late ? "late" : ""}">${esc(w.text)}</div>
-    ${m.taken ? `<button class="btn" type="button" data-untake="${esc(m.id)}" data-for="${esc(m.due)}">Undo</button>` : `<button class="btn main" type="button" data-take="${esc(m.id)}" data-for="${esc(m.due)}">✓ Taken</button>`}
-    ${m.last ? `<div class="meta">Last taken ${esc(fmtDay(m.last))}</div>` : ""}</div>`;
+    <div class="when ${w.late ? "late" : ""}">${esc(w.text)}${m.last && !m.taken ? `<span class="meta"> · last ${esc(fmtDay(m.last))}</span>` : ""}</div>
+    <div style="display:grid;grid-template-columns:3fr 1fr 1fr;gap:8px">
+      ${m.taken ? `<button class="btn" type="button" data-untake="${esc(m.id)}" data-for="${esc(m.due)}">Undo tick</button>` : `<button class="btn main" type="button" data-take="${esc(m.id)}" data-for="${esc(m.due)}">✓ Taken</button>`}
+      <button class="btn" type="button" data-medit="${esc(m.id)}" aria-label="Edit ${esc(m.name)}">✏</button><button class="btn" type="button" data-mdel="${esc(m.id)}" aria-label="Delete ${esc(m.name)}">🗑</button></div></div>`;
 }
 function render() {
   const g = groups(), pp = perPage(), out = []; pages = [];
@@ -237,7 +239,7 @@ function render() {
       pages.push("today"); continue;
     }
     if (s.k === "meds") {
-      out.push(`<section class="pg" data-sec="meds" style="--c:${s.c}"><div class="ph"><b>${esc(s.h)}</b><span>Reminders go off on this phone</span></div>${meds.length ? meds.map(medCard).join("") : '<div class="empty"><div><b>Loading</b></div></div>'}</section>`);
+      out.push(`<section class="pg" data-sec="meds" style="--c:${s.c}"><div class="ph"><b>${esc(s.h)}</b><span>Reminders go off on this phone</span></div><div style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px">${meds.map(medCard).join("")}<button class="btn" type="button" data-madd="1">+ Add a medicine</button></div></section>`);
       pages.push("meds"); continue;
     }
     const list = g[s.k], n = Math.max(1, Math.ceil(list.length / pp));
@@ -267,6 +269,9 @@ document.addEventListener("click", async e => {
   if (e.target.closest("[data-talk]")) { talk(); return; }
   const tk = e.target.closest("[data-take]"); if (tk) { await medSet("da_med_take", tk.dataset.take, tk.dataset.for, "Ticked as taken"); return; }
   const ut = e.target.closest("[data-untake]"); if (ut) { await medSet("da_med_untake", ut.dataset.untake, ut.dataset.for, "Tick removed"); return; }
+  const me = e.target.closest("[data-medit]"); if (me) { medSheet(meds.find(m => m.id === me.dataset.medit)); return; }
+  const md = e.target.closest("[data-mdel]"); if (md) { medDelete(meds.find(m => m.id === md.dataset.mdel)); return; }
+  if (e.target.closest("[data-madd]")) { medSheet(null); return; }
   const r = e.target.closest(".row"); if (r) openItem(r.dataset.id);
 });
 async function medSet(fn, id, forDay, msg) {
@@ -303,6 +308,8 @@ function openItem(id) {
       ${!["done", "wait", "note"].includes(b) ? `<button class="btn" type="button" data-a="wait">Waiting on them</button>` : ""}
       ${b === "wait" ? `<button class="btn" type="button" data-a="reopen">Back to my list</button>` : ""}
       ${!["done", "note"].includes(b) ? `<button class="btn" type="button" data-a="snooze">Tomorrow</button>` : ""}
+      <button class="btn" type="button" data-a="edit">✏ Edit</button>
+      <button class="btn" type="button" data-a="del">🗑 Delete</button>
     </div>
     ${b !== "done" ? `<label class="l">${b === "note" ? "Make it an action" : "Urgency"}</label><div class="chips">${Object.entries(LV).map(([k, v]) => `<button class="chip" type="button" data-l="${k}" style="--c:${v.c}" aria-pressed="${it.lvl === k}">${esc(v.n)}</button>`).join("")}</div>` : ""}`;
   $("scrim").classList.add("on");
@@ -314,44 +321,118 @@ function openItem(id) {
     if (a === "wait") save(id, { st: "waiting" }, "Moved to Waiting");
     if (a === "reopen") save(id, { st: "open", snooze: null }, "Back on your list");
     if (a === "snooze") save(id, { st: "snoozed", snooze: addDays(today(), 1) }, "Back tomorrow");
+    if (a === "edit") entrySheet({ item: it });
+    if (a === "del") confirmSheet("Delete this entry?", it.t, async () => {
+      const prev = it.st || "open";
+      try { await rpc("da_item_delete", { p_token: token, p_id: id }); it.st = "deleted"; close(); render();
+        toast("Deleted", async () => { try { await rpc("da_item_update", { p_token: token, p_id: id, p_patch: { st: prev } }); it.st = prev; render(); } catch (e) { toast("Undo did not save"); } });
+      } catch (e) { toast("Could not delete. Try again."); }
+    });
     if (l && l !== it.lvl) save(id, { lvl: l, pin: true, st: it.st === "waiting" ? "waiting" : "open" }, "Moved to " + LV[l].n);
   };
 }
-function addSheet(text, asNote) {
-  let lvl = asNote ? "note" : "orange", due = null;
-  const chips = [["note", "Note", "var(--note)"], ["red", "Red", "var(--red)"], ["orange", "Orange", "var(--org)"], ["blue", "Blue", "var(--blu)"]];
-  $("sheet").innerHTML = `<div class="sh"><b style="font-size:17px">${asNote ? "Keep this?" : "New action"}</b><button class="x" type="button" id="cl" aria-label="Close">×</button></div>
-    <textarea id="nt" rows="4" maxlength="1000" placeholder="What do you want to keep?"></textarea>
+function confirmSheet(q, what, yes) {
+  $("sheet").innerHTML = `<div class="sh"><b style="font-size:17px">${esc(q)}</b><button class="x" type="button" id="cl" aria-label="Close">×</button></div>
+    <div class="why">${esc(what)}</div><div class="btns"><button class="btn" type="button" id="no">No, keep it</button><button class="btn" type="button" id="yes" style="background:var(--red);color:#fff;border:0">Yes, delete</button></div>`;
+  $("scrim").classList.add("on"); $("cl").onclick = close; $("no").onclick = close; $("yes").onclick = yes;
+}
+// One sheet to add or fix an entry, by talking or typing. Opts: text (from Talk), note (keep as a note), item (edit this one).
+function entrySheet(o) {
+  o = o || {};
+  const it = o.item, edit = !!it;
+  let lvl = edit ? (it.lvl || "blue") : (o.note ? "note" : "orange"), due = edit ? (it.due || null) : null;
+  const chips = [["note", "Note", "var(--note)"], ["red", "Red", "var(--red)"], ["orange", "Orange", "var(--org)"], ["blue", "Blue", "var(--blu)"], ["grey", "Info", "var(--gry)"]];
+  const dues = [["Today", 0], ["Tomorrow", 1], ["This week", 4], ["No date", null]];
+  $("sheet").innerHTML = `<div class="sh"><b style="font-size:17px">${edit ? "Fix this entry" : o.note ? "Keep this?" : "New entry"}</b><button class="x" type="button" id="cl" aria-label="Close">×</button></div>
+    <label class="l" for="nt">What it is</label>
+    <div style="display:flex;gap:8px;align-items:flex-start"><textarea id="nt" rows="3" maxlength="300" placeholder="Talk or type"></textarea><button class="talkmini" type="button" id="mic" aria-label="Talk into the box" style="flex:none;width:52px;height:52px;border-radius:99px;background:var(--top);color:#fff;font-size:22px">🎤</button></div>
+    ${edit ? `<label class="l" for="nw">Details</label><textarea id="nw" rows="3" maxlength="2000"></textarea>` : ""}
     <label class="l">Keep it as</label><div class="chips" id="nl">${chips.map(([k, n, c]) => `<button class="chip" type="button" data-l="${k}" style="--c:${c}" aria-pressed="${k === lvl}">${n}</button>`).join("")}</div>
-    <label class="l">Due</label><div class="chips" id="nd">${[["Today", 0], ["Tomorrow", 1], ["This week", 4], ["No date", null]].map(([n, d]) => `<button class="chip" type="button" data-d="${d}" style="--c:var(--top)" aria-pressed="${d === null}">${n}</button>`).join("")}</div>
-    <div class="btns"><button class="btn" type="button" id="again">🎤 Say it again</button><button class="btn main" type="button" id="ns">Save</button></div>`;
-  $("nt").value = text || "";
+    <label class="l">Due</label><div class="chips" id="nd">${dues.map(([n, d]) => `<button class="chip" type="button" data-d="${d}" style="--c:var(--top)" aria-pressed="${!edit && d === null}">${n}</button>`).join("")}</div>
+    <input type="date" id="ndate" aria-label="Pick a date" value="${esc(due || "")}">
+    <button class="btn main" type="button" id="ns">${edit ? "Save changes" : "Save"}</button>`;
+  $("nt").value = edit ? it.t : (o.text || "");
+  if (edit) $("nw").value = it.why || "";
   $("scrim").classList.add("on"); $("cl").onclick = close;
   $("nl").onclick = e => { const b = e.target.closest("[data-l]"); if (!b) return; lvl = b.dataset.l; for (const x of $("nl").children) x.setAttribute("aria-pressed", x === b); };
-  $("nd").onclick = e => { const b = e.target.closest("[data-d]"); if (!b) return; due = b.dataset.d === "null" ? null : addDays(today(), +b.dataset.d); for (const x of $("nd").children) x.setAttribute("aria-pressed", x === b); };
-  $("again").onclick = () => { close(); talk(); };
+  $("nd").onclick = e => { const b = e.target.closest("[data-d]"); if (!b) return; due = b.dataset.d === "null" ? null : addDays(today(), +b.dataset.d); $("ndate").value = due || ""; for (const x of $("nd").children) x.setAttribute("aria-pressed", x === b); };
+  $("ndate").onchange = () => { due = $("ndate").value || null; for (const x of $("nd").children) x.setAttribute("aria-pressed", "false"); };
+  $("mic").onclick = async () => { const said = await listen(); if (said) { const t = $("nt"); t.value = (t.value.trim() ? t.value.trim() + " " : "") + said; } };
   $("ns").onclick = async () => {
-    const t = $("nt").value.trim(); if (!t) { $("nt").focus(); return; }
+    let t = $("nt").value.trim(); if (!t) { $("nt").focus(); return; }
+    let why = edit ? $("nw").value.trim() : null;
+    if (t.length > 90 && !edit) { why = t; t = t.slice(0, 87) + "..."; }
     try {
-      const id = await rpc("da_item_add", { p_token: token, p_data: { t: t.length > 90 ? t.slice(0, 87) + "..." : t, why: t.length > 90 ? t : null, lvl, st: "open", due, who: "You", src: asNote ? "Voice" : "Typed" } });
-      close(); toast(lvl === "note" ? "Kept in Notes" : "Added to " + LV[lvl].n); load(true);
+      if (edit) {
+        const patch = { t, why: why || null, lvl, due, pin: true };
+        await rpc("da_item_update", { p_token: token, p_id: it.id, p_patch: patch });
+        Object.assign(it, patch); close(); render(); toast("Saved");
+      } else {
+        await rpc("da_item_add", { p_token: token, p_data: { t, why, lvl, st: "open", due, who: "You", src: o.text ? "Voice" : "Typed" } });
+        close(); toast(lvl === "note" ? "Kept in Notes" : "Added to " + (LV[lvl] ? LV[lvl].n : "your list")); load(true);
+      }
     } catch (e) { toast("Could not save. Try again."); }
   };
-  if (!asNote) $("nt").focus();
+  if (!o.text && !edit) setTimeout(() => $("nt") && $("nt").focus(), 60);
 }
-$("add").addEventListener("click", () => addSheet("", false));
+$("add").addEventListener("click", () => entrySheet({}));
 $("talk").addEventListener("click", () => talk());
-async function talk() {
+// Google's voice popup in South African English. Returns the words, or null.
+async function listen() {
   const S = P().SpeechRecognition;
-  if (!S) { addSheet("", true); setTimeout(() => $("nt") && $("nt").focus(), 50); toast("Use the mic on your keyboard to talk"); return; }
+  if (!S) { toast("Use the mic on your keyboard to talk"); return null; }
   try {
     const a = await S.available(); if (!a.available) throw new Error("none");
     let perm = await S.checkPermissions(); if (perm.speechRecognition !== "granted") perm = await S.requestPermissions();
-    if (perm.speechRecognition !== "granted") { toast("Allow the microphone for Daily Actions to talk"); return; }
-    const r = await S.start({ language: "en-ZA", maxResults: 1, prompt: "Say what to keep", partialResults: false, popup: true });
-    const said = (r && r.matches && r.matches[0]) || "";
-    if (said) addSheet(said.charAt(0).toUpperCase() + said.slice(1), true);
-  } catch (e) { addSheet("", true); toast("Voice did not start. Use the mic on your keyboard."); }
+    if (perm.speechRecognition !== "granted") { toast("Allow the microphone for Daily Actions to talk"); return null; }
+    const r = await S.start({ language: "en-ZA", maxResults: 1, prompt: "Say it", partialResults: false, popup: true });
+    const said = ((r && r.matches && r.matches[0]) || "").trim();
+    return said ? said.charAt(0).toUpperCase() + said.slice(1) : null;
+  } catch (e) { toast("Voice did not start. Type it, or use the mic on your keyboard."); return null; }
+}
+async function talk() {
+  const said = await listen();
+  entrySheet({ text: said || "", note: true });
+}
+
+// ---------- medicines: fix, delete or add ----------
+const WD = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+function medSheet(m) {
+  const edit = !!m; let kind = edit ? m.kind : "daily";
+  $("sheet").innerHTML = `<div class="sh"><b style="font-size:17px">${edit ? "Fix " + esc(m.name) : "New medicine"}</b><button class="x" type="button" id="cl" aria-label="Close">×</button></div>
+    <label class="l" for="mn">Name</label><input id="mn" maxlength="60">
+    <label class="l" for="mo">Note</label><input id="mo" maxlength="120" placeholder="For example: thyroid pill, every morning">
+    <label class="l">How often</label><div class="chips" id="mk">${[["daily", "Every day"], ["weekly", "Every week"], ["every", "Every few days"]].map(([k, n]) => `<button class="chip" type="button" data-k="${k}" style="--c:var(--med)" aria-pressed="${k === kind}">${n}</button>`).join("")}</div>
+    <div id="mw"><label class="l" for="mwd">Day of the week</label><select id="mwd" style="width:100%;height:44px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">${WD.map((d, i) => `<option value="${i + 1}">${d}</option>`).join("")}</select></div>
+    <div id="me"><label class="l" for="med">Every how many days</label><input id="med" type="number" min="1" max="365" inputmode="numeric">
+      <label class="l" for="mlast">Last taken on</label><input id="mlast" type="date"></div>
+    <label class="l" for="mt">Time of the reminder</label><input id="mt" type="time">
+    <button class="btn main" type="button" id="ms">${edit ? "Save changes" : "Add medicine"}</button>`;
+  $("mn").value = edit ? m.name : ""; $("mo").value = edit ? (m.note || "") : "";
+  $("mwd").value = String(edit && m.weekday ? m.weekday : 5); $("med").value = edit && m.every_days ? m.every_days : 21;
+  $("mlast").value = edit ? (m.last || m.anchor || "") : today(); $("mt").value = edit ? m.time : "08:00";
+  const show = () => { $("mw").style.display = kind === "weekly" ? "" : "none"; $("me").style.display = kind === "every" ? "" : "none"; };
+  show();
+  $("scrim").classList.add("on"); $("cl").onclick = close;
+  $("mk").onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; kind = b.dataset.k; for (const x of $("mk").children) x.setAttribute("aria-pressed", x === b); show(); };
+  $("ms").onclick = async () => {
+    const name = $("mn").value.trim(); if (!name) { $("mn").focus(); return; }
+    const patch = { name, note: $("mo").value.trim(), time: $("mt").value || "08:00", kind };
+    if (kind === "weekly") patch.weekday = +$("mwd").value;
+    if (kind === "every") { patch.every_days = Math.max(1, +$("med").value || 21); patch.anchor = $("mlast").value || today(); }
+    try {
+      meds = edit ? await rpc("da_med_update", { p_token: token, p_id: m.id, p_patch: patch }) : await rpc("da_med_add", { p_token: token, p_patch: patch });
+      lastPlan = ""; close(); render(); schedule(); toast("Saved. Reminders updated.");
+    } catch (e) { toast("Could not save. Try again."); }
+  };
+}
+function medDelete(m) {
+  if (!m) return;
+  confirmSheet("Delete " + m.name + "?", "Its reminders stop. You can add it again later.", async () => {
+    try { meds = await rpc("da_med_update", { p_token: token, p_id: m.id, p_patch: { active: false } }); lastPlan = ""; close(); render(); schedule();
+      toast("Deleted", async () => { try { meds = await rpc("da_med_update", { p_token: token, p_id: m.id, p_patch: { active: true } }); lastPlan = ""; render(); schedule(); } catch (e) { toast("Undo did not save"); } });
+    } catch (e) { toast("Could not delete. Try again."); }
+  });
 }
 
 // ---------- reminders on this phone ----------
@@ -367,8 +448,8 @@ async function schedule() {
     const pend = await N.getPending(); if (pend.notifications.length) await N.cancel({ notifications: pend.notifications.map(n => ({ id: n.id })) });
     const list = [], at = (day, t) => new Date(day + "T" + t + ":00+02:00");
     const now = Date.now();
-    for (const m of meds) {
-      const base = m.id === "euthyrox" ? 100 : m.id === "mounjaro" ? 200 : m.id === "sustanon" ? 300 : 400 + list.length * 20;
+    for (const [mi, m] of meds.entries()) {
+      const base = 100 + mi * 20;
       const title = m.name, body = m.kind === "daily" ? "Time for your " + m.name + ". Tap ✓ Taken in the app." : "Injection day: " + m.name + ". Tap ✓ Taken in the app.";
       // the next 10 due days, skipping today when it is already taken
       const days = []; let d = m.due;
