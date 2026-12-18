@@ -1,0 +1,84 @@
+name: Build Daily Actions Android app
+
+# Wanro 18 Dec 2026: Daily Actions as its own Android app. Action list from mail, medication reminders,
+# Talk to keep notes, and four home screen widget sizes. Builds only when daily-actions/ changes,
+# so the Fibraco Field apps are not rebuilt or touched.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['daily-actions/**', '.github/workflows/daily-actions-app.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install Capacitor
+        working-directory: daily-actions
+        run: npm install --no-audit --no-fund
+
+      - name: Create the Android project
+        working-directory: daily-actions
+        run: |
+          sed -i "s/__BUILD__/${GITHUB_RUN_NUMBER}/" www/index.html
+          npx cap add android
+          npx cap sync android
+
+      - name: Widgets, Talk link, icon and version
+        working-directory: daily-actions/android/app/src/main
+        run: |
+          J=java/za/co/fibraco/dailyactions
+          ls $J
+          cp ../../../../native/java/*.java $J/
+          mkdir -p res/layout res/xml res/drawable
+          cp ../../../../native/res/layout/*.xml res/layout/
+          cp ../../../../native/res/xml/*.xml res/xml/
+          cp ../../../../native/res/drawable/*.xml res/drawable/
+          python3 ../../../../native/patch_manifest.py AndroidManifest.xml
+          R=../../../../res
+          rm -rf res/mipmap-anydpi-v26
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do cp $R/mipmap-$d/*.png res/mipmap-$d/; done
+          find res -name 'splash.png' -exec cp $R/splash.png {} \;
+          sed -i "s/versionCode 1/versionCode ${GITHUB_RUN_NUMBER}/; s/versionName \"1.0\"/versionName \"1.${GITHUB_RUN_NUMBER}\"/" ../../build.gradle
+          grep -n "versionCode\|versionName\|applicationId\|namespace" ../../build.gradle
+
+      - name: Build
+        working-directory: daily-actions/android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Sign (same key every build, so updates install over the old app)
+        run: |
+          npm pack @react-native-community/template@0.76.9 --silent
+          tar -xzf react-native-community-template-0.76.9.tgz package/template/android/app/debug.keystore
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          IN=daily-actions/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          mkdir -p out
+          $BT/zipalign -p -f 4 $IN out/aligned.apk
+          $BT/apksigner sign --ks package/template/android/app/debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out "out/Daily-Actions-${GITHUB_RUN_NUMBER}.apk" out/aligned.apk
+          rm out/aligned.apk
+          $BT/apksigner verify "out/Daily-Actions-${GITHUB_RUN_NUMBER}.apk"
+          cp "out/Daily-Actions-${GITHUB_RUN_NUMBER}.apk" out/Daily-Actions.apk
+          ls -la out
+
+      - name: Publish the download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: da-${{ github.run_number }}
+          name: Daily Actions ${{ github.run_number }}
+          prerelease: true
+          files: out/*.apk

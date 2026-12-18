@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/da_bg" android:orientation="vertical" android:gravity="center_vertical" android:paddingStart="14dp" android:paddingEnd="8dp" android:paddingTop="8dp" android:paddingBottom="8dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/tv_red" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="2 red" android:textColor="#FFC8102E" android:textSize="20sp" android:textStyle="bold" android:maxLines="1" />
+        <TextView android:id="@+id/tv_counts" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:layout_marginEnd="6dp" android:text="4 orange · 3 blue · 3 waiting" android:textColor="#FF5A6573" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/btn_talk" android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/da_mic" android:gravity="center" android:text="🎤" android:textSize="18sp" android:contentDescription="Talk" />
+    </LinearLayout>
+    <TextView android:id="@+id/tv_l1" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="● Send Bioseco the 2027 maintenance offer  Today" android:textColor="#FF121820" android:textSize="14sp" android:maxLines="1" android:ellipsize="end" />
+    <TextView android:id="@+id/tv_l2" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="● Reply to Optokon about payment  Tue 22 Dec" android:textColor="#FF121820" android:textSize="14sp" android:maxLines="1" android:ellipsize="end" />
+</LinearLayout>

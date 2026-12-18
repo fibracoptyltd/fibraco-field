@@ -1,0 +1,16 @@
+{
+  "name": "daily-actions-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Daily Actions, Wanro's action list, medication reminders and home screen widgets, as its own Android app.",
+  "dependencies": {
+    "@capacitor/android": "6.2.4",
+    "@capacitor/app": "6.0.3",
+    "@capacitor/browser": "6.0.6",
+    "@capacitor/cli": "6.2.4",
+    "@capacitor/core": "6.2.4",
+    "@capacitor/local-notifications": "6.1.3",
+    "@capacitor/preferences": "6.0.4",
+    "@capacitor-community/speech-recognition": "6.0.1"
+  }
+}
