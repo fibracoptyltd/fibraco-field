@@ -70,6 +70,14 @@ footer{flex:none;padding:8px 12px 12px;display:flex;gap:8px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{height:40px;padding:0 12px;border-radius:99px;font-size:14px;font-weight:600;border:2px solid var(--c);color:var(--ink)}
 .chip[aria-pressed=true]{background:var(--c);color:#fff}
+#sheet>*{flex:none}
+.cm{display:flex;flex-direction:column;gap:6px}
+.cb{max-width:88%;padding:8px 10px;border-radius:12px;font-size:15px;white-space:pre-wrap;position:relative}
+.cb small{display:block;font-size:12px;color:var(--soft);margin-top:2px}
+.cb.me{align-self:flex-end;background:color-mix(in srgb,var(--top) 14%,var(--card));border:1px solid color-mix(in srgb,var(--top) 35%,var(--line))}
+.cb.cl{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}
+.cb .cx{margin-left:8px;font-size:12px;color:var(--soft);text-decoration:underline}
+.cnew{color:var(--top);font-weight:700}
 textarea,input{width:100%;font:16px/1.4 system-ui,Roboto,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 textarea{resize:none}
 label.l{font-size:13px;font-weight:600;color:var(--soft)}
@@ -212,6 +220,8 @@ function rowHTML(it, c) {
   else if (it.due) bits.push(late ? `<span class="late">Overdue ${esc(fmtDay(it.due))}</span>` : "Due " + esc(fmtDay(it.due)));
   else if (it.at) bits.push(esc(fmtDay(dayKey(new Date(it.at)))));
   if (it.draft && it.st !== "done") bits.push("Draft ready");
+  if (it.cnew) bits.push('<span class="cnew">💬 Claude answered</span>');
+  else if (it.cwait) bits.push("💬 With Claude");
   return `<button class="row" type="button" data-id="${esc(it.id)}" style="--c:${c};--rh:${RH}px"><span class="rt"><b>${esc(it.t)}</b><small>${bits.filter(Boolean).join(" · ")}</small></span></button>`;
 }
 function medCard(m) {
@@ -297,10 +307,17 @@ function openItem(id) {
   const b = bucket(it), c = b === "done" ? "var(--don)" : b === "wait" ? "var(--wai)" : b === "note" ? "var(--note)" : (LV[it.lvl]?.c || "var(--blu)");
   const lab = b === "done" ? "Done" : b === "wait" ? "Waiting" : b === "note" ? "Note" : (LV[it.lvl]?.n || "Blue");
   const link = safe(it.link), draft = safe(it.draft);
+  const cmts = Array.isArray(it.cmt) ? it.cmt : [], lastCl = cmts.map(c => c.by).lastIndexOf("claude");
+  if (it.cnew) { it.cnew = false; rpc("da_item_update", { p_token: token, p_id: id, p_patch: { cnew: false } }).then(render).catch(() => {}); }
   const meta = [it.who, it.src, it.at ? (b === "note" ? "Said " : "Received ") + fmtDay(dayKey(new Date(it.at))) + " " + hhmm(it.at) : "", it.due ? "Due " + fmtDay(it.due) : ""].filter(Boolean).map(esc).join(" · ");
   $("sheet").innerHTML = `<div class="sh"><span class="pill" style="--c:${c}">${esc(lab)}</span><button class="x" type="button" id="cl" aria-label="Close">×</button></div>
     <h2>${esc(it.t)}</h2><div class="meta">${meta}</div>
     ${it.why ? `<div class="why">${esc(it.why)}</div>` : ""}
+    <label class="l" for="ct">Comment for Claude</label>
+    ${cmts.length ? `<div class="cm">${cmts.map((c, i) => `<div class="cb ${c.by === "me" ? "me" : "cl"}">${esc(c.t)}<small>${c.by === "me" ? "You" : "Claude"} · ${esc(fmtDay(dayKey(new Date(c.at))))} ${esc(hhmm(c.at))}${c.by === "me" && i > lastCl ? `<button type="button" class="cx" data-cdel="${i}">Remove</button>` : ""}</small></div>`).join("")}</div>` : ""}
+    ${it.cwait ? `<div class="meta">💬 Claude picks this up at the next hourly check (06h07 to 21h07).</div>` : ""}
+    <div style="display:flex;gap:8px;align-items:flex-start"><textarea id="ct" rows="2" maxlength="1000" placeholder="Talk or type what Claude must do or know"></textarea><button type="button" id="cmic" aria-label="Talk into the comment box" style="flex:none;width:52px;height:52px;border-radius:99px;background:var(--top);color:#fff;font-size:22px">🎤</button></div>
+    <button class="btn link" type="button" id="csend">Send to Claude</button>
     <div class="btns">
       ${link ? `<button class="btn link" type="button" data-u="${esc(link)}">Open email</button>` : ""}
       ${draft ? `<button class="btn link" type="button" data-u="${esc(draft)}">Open draft</button>` : ""}
@@ -314,7 +331,18 @@ function openItem(id) {
     ${b !== "done" ? `<label class="l">${b === "note" ? "Make it an action" : "Urgency"}</label><div class="chips">${Object.entries(LV).map(([k, v]) => `<button class="chip" type="button" data-l="${k}" style="--c:${v.c}" aria-pressed="${it.lvl === k}">${esc(v.n)}</button>`).join("")}</div>` : ""}`;
   $("scrim").classList.add("on");
   $("cl").onclick = close;
+  $("cmic").onclick = async () => { const said = await listen(); if (said) { const t = $("ct"); t.value = (t.value.trim() ? t.value.trim() + " " : "") + said; } };
+  $("csend").onclick = async () => {
+    const t = $("ct").value.trim(); if (!t) { $("ct").focus(); return; }
+    try { const r = await rpc("da_item_comment", { p_token: token, p_id: id, p_text: t }); Object.assign(it, r); render(); openItem(id); toast("Sent. Claude answers at the next hourly check."); }
+    catch (e) { toast("Could not send. Try again."); }
+  };
   $("sheet").onclick = e => {
+    const cd = e.target.closest("[data-cdel]"); if (cd) { const i = +cd.dataset.cdel;
+      confirmSheet("Remove this comment?", cmts[i].t, async () => {
+        try { const r = await rpc("da_item_comment_del", { p_token: token, p_id: id, p_idx: i }); Object.assign(it, r); render(); openItem(id); toast("Comment removed"); }
+        catch (e) { toast("Could not remove. Try again."); openItem(id); }
+      }); return; }
     const u = e.target.closest("[data-u]")?.dataset.u; if (u) { openUrl(u); return; }
     const a = e.target.closest("[data-a]")?.dataset.a, l = e.target.closest("[data-l]")?.dataset.l;
     if (a === "done") save(id, { st: "done" }, "Marked done");
